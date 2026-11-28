@@ -1,11 +1,12 @@
+{
+    debug
+}
+
 generationfootball.net, www.generationfootball.net {
+    encode gzip zstd
     reverse_proxy app:3000
     tls zoltansimon89@gmail.com
-
-    log {
-        output file /var/log/caddy/access.log
-        level debug
-    }
+    metrics /metrics
 }
 
 http://generationfootball.net, http://www.generationfootball.net {
@@ -13,6 +14,13 @@ http://generationfootball.net, http://www.generationfootball.net {
 }
 
 :8443 {
+    encode gzip zstd
     reverse_proxy app:3000
     tls zoltansimon89@gmail.com
+}
+
+generationfootball.local {
+    encode gzip zstd
+    reverse_proxy app:3000
+    tls internal
 }

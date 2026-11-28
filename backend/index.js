@@ -1,3 +1,4 @@
+import "./lib/express-async-errors.js";
 import express from "express";
 import { create as createHandlebars } from "express-handlebars";
 import { PORT } from "./config.js";
@@ -605,7 +606,17 @@ app.get("/compare-players", (req, res) => {
 app.use((req, res) => renderNotFound(req, res));
 
 app.use((error, req, res, next) => {
+  if (error?.status === 404 || error?.statusCode === 404) {
+    if (res.headersSent) return next(error);
+    return res.status(404).end();
+  }
   console.error(`Unhandled error on ${req.method} ${req.originalUrl}:`, error);
   if (res.headersSent) return next(error);
   res.status(500).send("Something went wrong. Please try again later.");
+});
+
+// Last resort: log stray rejections (e.g. fire-and-forget DB calls) instead of
+// letting Node 15+ terminate the whole server.
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
 });

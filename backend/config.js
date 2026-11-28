@@ -16,7 +16,8 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME || "automatches",
   waitForConnections: true,
   connectionLimit: 20,
-  queueLimit: 20,
+  // Requests wait for a free connection; only error out under extreme backlog.
+  queueLimit: 500,
   connectTimeout: 20000,
   charset: "utf8mb4",
 });

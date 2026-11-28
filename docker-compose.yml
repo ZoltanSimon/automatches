@@ -1,9 +1,39 @@
-version: '3.8'
-
 services:
+  mysql:
+    image: mysql:8.0
+    container_name: football_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: football_db
+      MYSQL_USER: football_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+    ports:
+      - "3306:3306"  # Use 3307 externally if 3306 is occupied
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - caddy_network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+    networks:
+      - caddy_network
+      
   app:
-    image: automatches-app  # Replace this with your actual Node.js app image
+    build: .
     container_name: app
+    environment:
+      - NODE_OPTIONS=--max-old-space-size=6144
     ports:
       - "3000:3000"
     volumes:
@@ -20,18 +50,17 @@ services:
     ports:
       - "80:80"
       - "443:8443"
-      - "8443:8443"     # Additional HTTPS port
+      - "8443:8443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
       - caddy_config:/config
     environment:
       - ACME_AGREE=true
-    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     networks:
       - caddy_network
     restart: always
-
+      
 networks:
   caddy_network:
     driver: bridge
@@ -39,3 +68,4 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  mysql_data:

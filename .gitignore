@@ -10,3 +10,8 @@ backend/config.js
 /data
 /db/init/*.sql
 /db/init/*.sql.gz
+
+# local runtime / scratch
+/logs
+/docker
+/prometheus.yml
