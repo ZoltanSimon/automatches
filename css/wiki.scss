@@ -541,6 +541,274 @@ $wiki-radius: 8px;
   }
 }
 
+// Competitions: a grid of badges; each opens in place to list its seasons.
+.wiki-comps__count {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 9px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: middle;
+  color: $dark-blue;
+  background: $lightest-blue;
+  border: 1px solid $wiki-border;
+  border-radius: 999px;
+}
+
+// Country jump list and headings for domestic competitions.
+.wiki-body .wiki-countries {
+  max-width: none;
+  margin: 8px 0;
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li + li {
+    margin-top: 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 6px;
+    font-size: 15px;
+    color: $dark-blue;
+    text-decoration: none;
+    background: $lightest-blue;
+    border: 1px solid $wiki-border;
+    border-radius: 999px;
+
+    &:hover {
+      border-color: $blue;
+    }
+  }
+
+  img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+  }
+}
+
+// Countries share one grid, so single-competition countries sit side by side.
+// Blocks span as many columns as they have competitions (a full row from
+// three); "dense" back-fills the holes that wide blocks leave behind.
+.wiki-body .wiki-country-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-auto-flow: row dense;
+  gap: 22px 12px;
+  max-width: none;
+  margin: 24px 0 28px;
+}
+
+.wiki-country-block {
+  min-width: 0;
+}
+
+.wiki-country-block--two {
+  grid-column: span 2;
+}
+
+.wiki-country-block--full {
+  grid-column: 1 / -1;
+}
+
+.wiki-body h3.wiki-country {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.wiki-country__flag {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.wiki-body .wiki-country + .wiki-comps {
+  margin: 0;
+}
+
+.wiki-body .wiki-comps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  max-width: none;
+  margin: 12px 0 28px;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    position: relative;
+  }
+
+  > li + li {
+    margin-top: 0;
+  }
+}
+
+// Tiles share their row's height; the season panel drops down over the
+// tiles below instead of pushing the grid around.
+.wiki-comp {
+  height: 100%;
+  box-sizing: border-box;
+  background: $wiki-surface;
+  border: 1px solid $wiki-border;
+  border-radius: $wiki-radius;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover,
+  &[open] {
+    border-color: $blue;
+    box-shadow: 0 6px 18px rgba($dark-blue, 0.14);
+  }
+
+  &[open] {
+    position: relative;
+    z-index: 5;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+.wiki-comp__summary {
+  display: flex;
+  box-sizing: border-box;
+  height: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: $wiki-radius;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid $brand-green;
+    outline-offset: 2px;
+  }
+}
+
+.wiki-comp__logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.wiki-comp__text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.wiki-comp__name {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  color: $dark-blue;
+}
+
+.wiki-comp__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: $wiki-muted;
+}
+
+.wiki-comp__chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border-right: 2px solid $blue;
+  border-bottom: 2px solid $blue;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+
+  .wiki-comp[open] & {
+    transform: translateY(2px) rotate(-135deg);
+  }
+}
+
+.wiki-comp__panel {
+  position: absolute;
+  top: 100%;
+  left: -1px;
+  right: -1px;
+  padding: 12px 14px 14px;
+  background: $wiki-surface;
+  border: 1px solid $blue;
+  border-top-color: $wiki-border;
+  border-radius: 0 0 $wiki-radius $wiki-radius;
+  box-shadow: 0 10px 18px rgba($dark-blue, 0.16);
+}
+
+.wiki-body .wiki-comp__seasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    margin-top: 0;
+  }
+}
+
+.wiki-body .wiki-season {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: $dark-blue;
+  text-decoration: none;
+  background: $lightest-blue;
+  border: 1px solid $wiki-border;
+  border-radius: 4px;
+
+  &:hover {
+    color: $dark-blue;
+    border-color: $blue;
+  }
+}
+
+.wiki-body .wiki-season--current {
+  color: $white;
+  background: $dark-blue;
+  border-color: $dark-blue;
+
+  &:hover {
+    color: $white;
+    background: $blue;
+  }
+}
+
+.wiki-body .wiki-comp__open {
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 // Previous / next
 .wiki-pager {
   display: grid;
@@ -640,6 +908,42 @@ $wiki-radius: 8px;
 
   .wiki-pager {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wiki-body .wiki-comps,
+  .wiki-body .wiki-country-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    column-gap: 10px;
+  }
+
+  .wiki-body .wiki-comps {
+    row-gap: 10px;
+  }
+
+  .wiki-country-block--two {
+    grid-column: 1 / -1;
+  }
+
+  .wiki-comp__summary {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .wiki-comp__logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .wiki-comp__name {
+    font-size: 15px;
+  }
+
+  .wiki-comp__meta {
+    font-size: 13px;
+  }
+
+  .wiki-comp__panel {
+    padding: 10px;
   }
 
   .wiki-pager__link--next {

@@ -1538,6 +1538,30 @@ onClick("update-league-all-seasons", (button) => {
   });
 });
 
+onClick("import-missing-league-seasons", async (button) => {
+  const filter = selectedLeagues.length > 0 ? `&leagueID=${selectedLeagues.join(",")}` : "";
+  const preview = await runAction(button, {
+    label: "Missing league seasons",
+    url: `/api/import-missing-league-seasons?dryRun=1${filter}`,
+    summarize: (data) => `${data.missingSeasons} season(s) without a fixtures file.`,
+    toastSuccess: false,
+  });
+  if (!preview || preview.missingSeasons === 0) {
+    if (preview) {
+      showToast("No missing league seasons.");
+    }
+    return null;
+  }
+
+  const minutes = Math.ceil((preview.missingSeasons * 3) / 60);
+  return runAction(button, {
+    label: "Import missing seasons",
+    url: `/api/import-missing-league-seasons?${filter.slice(1)}`,
+    confirmText: `Fetch ${preview.missingSeasons} missing season(s) across ${preview.leagues.length} league(s) (${preview.leagues.join(", ")})? One API request each, roughly ${minutes} min.`,
+    summarize: (data) => `Imported ${data.imported}/${data.requested} seasons (${data.fixtures} fixtures), ${data.empty.length} empty, ${data.failed.length} failed.`,
+  });
+});
+
 onClick("reload-runtime-cache", (button) => runAction(button, {
   label: "Reload runtime cache",
   url: "/api/reload-runtime-cache",

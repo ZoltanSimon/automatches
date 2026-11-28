@@ -24,7 +24,7 @@ import {
 } from "./services/players-service.js";
 import { matchesOnDay, matchesInRound, getMatchById, getMatchPageData } from "./services/matches-service.js";
 import * as helpers from "./services/handlebars-helpers.js";
-import { groupByLeague, getLeagueStandings, getLeagueById, getLeaguePageData, parseLeagueIds, defaultLeagues } from "./services/leagues-service.js";
+import { groupByLeague, getCompetitionGroups, getLeagueStandings, getLeagueById, getLeaguePageData, parseLeagueIds, defaultLeagues } from "./services/leagues-service.js";
 import { parseDate, handleError, isLocalRequest } from "./lib/backend-helper.js";
 import { getTeamById, getTopTeams, getTeamRouteData, getTopTeamsPageData } from "./services/teams-service.js";
 import { getLeagueSeasonRegistry, refreshRegistry, getRegistry, ensureMatchInRegistry } from "./services/registry-service.js";
@@ -537,7 +537,7 @@ app.get("/wiki", async (req, res, next) => {
     const articles = await getWikiArticles();
     res.render("wiki-index", {
       title: "GF Wiki – How Our Football Stats Work | Generation Football",
-      description: "Plain-English guides to the numbers on Generation Football: expected points (xPts), Elo ratings, team ratings, player positions and table abbreviations.",
+      description: "Plain-English guides to the numbers on Generation Football: expected points (xPts), Elo ratings, team ratings, player positions, table abbreviations and the competitions we cover.",
       articles,
       legacyAnchors: JSON.stringify(await getLegacyAnchorMap()),
       jsonLd: jsonLd(
@@ -563,12 +563,23 @@ app.get("/wiki/:slug", async (req, res, next) => {
       return renderNotFound(req, res, "That wiki article doesn't exist. Browse the wiki for the full list.");
     }
     if (redirectToCanonical(req, res, article.path)) return;
+    // Live widgets are rendered per request; the cached article stays untouched.
+    const competitionGroups = article.widget === "competitions" ? getCompetitionGroups() : null;
+    const toc = competitionGroups
+      ? [
+        ...article.toc.slice(0, article.widgetTocIndex),
+        ...competitionGroups.map((group) => ({ id: group.id, text: group.title })),
+        ...article.toc.slice(article.widgetTocIndex),
+      ]
+      : article.toc;
     res.render("wiki-article", {
       title: `${article.title} | GF Wiki`,
       description: article.description,
       canonicalPath: article.path,
       ogType: "article",
       article,
+      toc,
+      competitionGroups,
       jsonLd: jsonLd(
         articleSchema({
           title: article.title,

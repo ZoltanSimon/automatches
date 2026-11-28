@@ -2735,6 +2735,10 @@ tr td.match-list-center-td + td.match-list-center-td {
   color: $blue;
 }
 
+.match-list-team-logo {
+  display: inline-block;
+}
+
 .match-list-logo-td {
   text-align: center;
   cursor: pointer;
@@ -3292,8 +3296,8 @@ $rating-box-height: 24px;
   }
 
   .match-list-logo-td {
-    text-align: center;
-    cursor: pointer;
+    width: 1%;
+    padding: 3px 2px;
   }
 
   .match-list-team-name-td {

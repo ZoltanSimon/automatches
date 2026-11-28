@@ -495,6 +495,86 @@ function abbreviationsCard() {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Competitions: a grid of badges, one opened to show its seasons. Real logos
+// can't be used: images inside an SVG shown with <img> are never loaded.
+// ---------------------------------------------------------------------------
+function competitionBadge(kind, cx, cy, fill) {
+  switch (kind) {
+    case "shield":
+      return `  <path d="M${cx - 18} ${cy - 20}H${cx + 18}V${cy - 2}Q${cx + 18} ${cy + 16} ${cx} ${cy + 24}Q${cx - 18} ${cy + 16} ${cx - 18} ${cy - 2}Z" fill="${fill}"/>
+  <path d="M${cx - 18} ${cy - 6}H${cx + 18}V${cy + 2}H${cx - 18}Z" fill="${C.white}" opacity="0.85"/>`;
+    case "trophy":
+      return `  <path d="M${cx - 15} ${cy - 20}H${cx + 15}V${cy - 6}Q${cx + 15} ${cy + 8} ${cx} ${cy + 8}Q${cx - 15} ${cy + 8} ${cx - 15} ${cy - 6}Z" fill="${fill}"/>
+  <path d="M${cx - 15} ${cy - 14}H${cx - 21}V${cy - 8}Q${cx - 21} ${cy} ${cx - 13} ${cy}M${cx + 15} ${cy - 14}H${cx + 21}V${cy - 8}Q${cx + 21} ${cy} ${cx + 13} ${cy}" fill="none" stroke="${fill}" stroke-width="3"/>
+  <rect x="${cx - 3}" y="${cy + 8}" width="6" height="8" fill="${fill}"/>
+  <rect x="${cx - 12}" y="${cy + 16}" width="24" height="6" rx="2" fill="${fill}"/>`;
+    case "star":
+      return `  <circle cx="${cx}" cy="${cy}" r="22" fill="${fill}"/>
+  <path transform="translate(${cx - 13} ${cy - 13}) scale(1.08)" fill="${C.white}" d="M12 2.5 14.7 9.3 22 9.9 16.4 14.6 18.2 21.8 12 17.9 5.8 21.8 7.6 14.6 2 9.9 9.3 9.3z"/>`;
+    default:
+      return `  <circle cx="${cx}" cy="${cy}" r="22" fill="${fill}"/>
+  <circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="${C.white}" stroke-width="3"/>
+  <circle cx="${cx}" cy="${cy}" r="5" fill="${C.white}"/>`;
+  }
+}
+
+function competitionsCard() {
+  const kinds = ["shield", "round", "trophy", "star"];
+  const colors = [C.darkBlue, C.green, C.red, C.blue];
+  const selected = { row: 0, col: 1 };
+  const tiles = [];
+  for (let row = 0; row < 3; row += 1) {
+    for (let col = 0; col < 3; col += 1) {
+      const index = row * 3 + col;
+      const x = 32 + col * 152;
+      const y = 96 + row * 112;
+      const isSelected = row === selected.row && col === selected.col;
+      tiles.push([
+        `  <rect x="${x}" y="${y}" width="140" height="100" rx="8" fill="${C.white}" stroke="${isSelected ? C.blue : C.grid}" stroke-width="${isSelected ? 2.5 : 1.5}"/>`,
+        competitionBadge(kinds[index % kinds.length], x + 70, y + 38, colors[(index + row) % colors.length]),
+        `  <rect x="${x + 30}" y="${y + 72}" width="80" height="8" rx="4" fill="${C.lightBlue}"/>`,
+        `  <rect x="${x + 45}" y="${y + 86}" width="50" height="6" rx="3" fill="${C.grid}"/>`,
+      ].join("\n"));
+    }
+  }
+
+  const px = 500;
+  const py = 96;
+  const seasons = [2026, 2025, 2024, 2023, 2022, 2021, 2020];
+  const chips = seasons.map((season, index) => {
+    const x = px + 16 + (index % 3) * 80;
+    const y = py + 124 + Math.floor(index / 3) * 44;
+    const current = index === 0;
+    return [
+      `  <rect x="${x}" y="${y}" width="72" height="32" rx="5" fill="${current ? C.darkBlue : C.lightest}" stroke="${current ? C.darkBlue : C.grid}"/>`,
+      text(x + 36, y + 22, String(season), { size: 16, weight: 700, anchor: "middle", fill: current ? C.white : C.darkBlue }),
+    ].join("\n");
+  });
+  const tileRight = 32 + selected.col * 152 + 140;
+
+  return svg({
+    width: 800,
+    height: 450,
+    title: "Competition badges with their seasons",
+    desc: "A grid of competition badges. One badge is opened, showing a list of seasons from 2026 back to 2020, with the current season highlighted.",
+    body: [
+      heading("Every competition we cover", "Click a badge to see its seasons"),
+      // Drawn first so the tiles cover it and only the gaps show the link.
+      `  <path d="M${tileRight} ${py + 50}H${px}" stroke="${C.blue}" stroke-width="2.5" stroke-dasharray="6 5"/>`,
+      ...tiles,
+      `  <rect x="${px}" y="${py}" width="268" height="324" rx="8" fill="${C.white}" stroke="${C.blue}" stroke-width="2.5"/>`,
+      competitionBadge("round", px + 40, py + 46, C.green),
+      text(px + 74, py + 42, "Domestic league", { size: 19, weight: 700, fill: C.darkBlue }),
+      text(px + 74, py + 64, `${seasons.length} seasons`, { size: 15, fill: C.muted }),
+      `  <line x1="${px}" y1="${py + 88}" x2="${px + 268}" y2="${py + 88}" stroke="${C.grid}"/>`,
+      text(px + 16, py + 112, "SEASONS", { size: 13, weight: 700, fill: C.muted, extra: `letter-spacing="1.5"` }),
+      ...chips,
+      text(px + 16, py + 300, "Open competition →", { size: 16, weight: 700, fill: C.blue }),
+    ].join("\n"),
+  });
+}
+
 const diagrams = {
   "expected-points-grid.svg": expectedPointsGrid,
   "elo-expected-score.svg": eloExpectedCurve,
@@ -506,6 +586,7 @@ const diagrams = {
   "season-weights.svg": seasonWeights,
   "stat-icons-header.svg": statIconsHeader,
   "abbreviations.svg": abbreviationsCard,
+  "competitions.svg": competitionsCard,
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });

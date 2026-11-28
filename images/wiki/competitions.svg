@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="t d" font-family="'Source Sans 3', 'Segoe UI', Arial, sans-serif">
+  <title id="t">Competition badges with their seasons</title>
+  <desc id="d">A grid of competition badges. One badge is opened, showing a list of seasons from 2026 back to 2020, with the current season highlighted.</desc>
+  <rect width="800" height="450" fill="#FFFFFF"/>
+  <text x="32" y="40" font-size="24" font-weight="700" fill="#1D3557" text-anchor="start">Every competition we cover</text>
+  <text x="32" y="64" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="start">Click a badge to see its seasons</text>
+  <path d="M324 146H500" stroke="#457B9D" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <rect x="32" y="96" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <path d="M84 114H120V132Q120 150 102 158Q84 150 84 132Z" fill="#1D3557"/>
+  <path d="M84 128H120V136H84Z" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="62" y="168" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="77" y="182" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="184" y="96" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#457B9D" stroke-width="2.5"/>
+  <circle cx="254" cy="134" r="22" fill="#279B65"/>
+  <circle cx="254" cy="134" r="14" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="254" cy="134" r="5" fill="#FFFFFF"/>
+  <rect x="214" y="168" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="229" y="182" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="336" y="96" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <path d="M391 114H421V128Q421 142 406 142Q391 142 391 128Z" fill="#E63946"/>
+  <path d="M391 120H385V126Q385 134 393 134M421 120H427V126Q427 134 419 134" fill="none" stroke="#E63946" stroke-width="3"/>
+  <rect x="403" y="142" width="6" height="8" fill="#E63946"/>
+  <rect x="394" y="150" width="24" height="6" rx="2" fill="#E63946"/>
+  <rect x="366" y="168" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="381" y="182" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="32" y="208" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <circle cx="102" cy="246" r="22" fill="#1D3557"/>
+  <path transform="translate(89 233) scale(1.08)" fill="#FFFFFF" d="M12 2.5 14.7 9.3 22 9.9 16.4 14.6 18.2 21.8 12 17.9 5.8 21.8 7.6 14.6 2 9.9 9.3 9.3z"/>
+  <rect x="62" y="280" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="77" y="294" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="184" y="208" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <path d="M236 226H272V244Q272 262 254 270Q236 262 236 244Z" fill="#279B65"/>
+  <path d="M236 240H272V248H236Z" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="214" y="280" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="229" y="294" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="336" y="208" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <circle cx="406" cy="246" r="22" fill="#E63946"/>
+  <circle cx="406" cy="246" r="14" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="406" cy="246" r="5" fill="#FFFFFF"/>
+  <rect x="366" y="280" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="381" y="294" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="32" y="320" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <path d="M87 338H117V352Q117 366 102 366Q87 366 87 352Z" fill="#1D3557"/>
+  <path d="M87 344H81V350Q81 358 89 358M117 344H123V350Q123 358 115 358" fill="none" stroke="#1D3557" stroke-width="3"/>
+  <rect x="99" y="366" width="6" height="8" fill="#1D3557"/>
+  <rect x="90" y="374" width="24" height="6" rx="2" fill="#1D3557"/>
+  <rect x="62" y="392" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="77" y="406" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="184" y="320" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <circle cx="254" cy="358" r="22" fill="#279B65"/>
+  <path transform="translate(241 345) scale(1.08)" fill="#FFFFFF" d="M12 2.5 14.7 9.3 22 9.9 16.4 14.6 18.2 21.8 12 17.9 5.8 21.8 7.6 14.6 2 9.9 9.3 9.3z"/>
+  <rect x="214" y="392" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="229" y="406" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="336" y="320" width="140" height="100" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <path d="M388 338H424V356Q424 374 406 382Q388 374 388 356Z" fill="#E63946"/>
+  <path d="M388 352H424V360H388Z" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="366" y="392" width="80" height="8" rx="4" fill="#A8DADC"/>
+  <rect x="381" y="406" width="50" height="6" rx="3" fill="#D5E3EA"/>
+  <rect x="500" y="96" width="268" height="324" rx="8" fill="#FFFFFF" stroke="#457B9D" stroke-width="2.5"/>
+  <circle cx="540" cy="142" r="22" fill="#279B65"/>
+  <circle cx="540" cy="142" r="14" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="540" cy="142" r="5" fill="#FFFFFF"/>
+  <text x="574" y="138" font-size="19" font-weight="700" fill="#1D3557" text-anchor="start">Domestic league</text>
+  <text x="574" y="160" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="start">7 seasons</text>
+  <line x1="500" y1="184" x2="768" y2="184" stroke="#D5E3EA"/>
+  <text x="516" y="208" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start" letter-spacing="1.5">SEASONS</text>
+  <rect x="516" y="220" width="72" height="32" rx="5" fill="#1D3557" stroke="#1D3557"/>
+  <text x="552" y="242" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">2026</text>
+  <rect x="596" y="220" width="72" height="32" rx="5" fill="#F1FAEE" stroke="#D5E3EA"/>
+  <text x="632" y="242" font-size="16" font-weight="700" fill="#1D3557" text-anchor="middle">2025</text>
+  <rect x="676" y="220" width="72" height="32" rx="5" fill="#F1FAEE" stroke="#D5E3EA"/>
+  <text x="712" y="242" font-size="16" font-weight="700" fill="#1D3557" text-anchor="middle">2024</text>
+  <rect x="516" y="264" width="72" height="32" rx="5" fill="#F1FAEE" stroke="#D5E3EA"/>
+  <text x="552" y="286" font-size="16" font-weight="700" fill="#1D3557" text-anchor="middle">2023</text>
+  <rect x="596" y="264" width="72" height="32" rx="5" fill="#F1FAEE" stroke="#D5E3EA"/>
+  <text x="632" y="286" font-size="16" font-weight="700" fill="#1D3557" text-anchor="middle">2022</text>
+  <rect x="676" y="264" width="72" height="32" rx="5" fill="#F1FAEE" stroke="#D5E3EA"/>
+  <text x="712" y="286" font-size="16" font-weight="700" fill="#1D3557" text-anchor="middle">2021</text>
+  <rect x="516" y="308" width="72" height="32" rx="5" fill="#F1FAEE" stroke="#D5E3EA"/>
+  <text x="552" y="330" font-size="16" font-weight="700" fill="#1D3557" text-anchor="middle">2020</text>
+  <text x="516" y="396" font-size="16" font-weight="700" fill="#457B9D" text-anchor="start">Open competition →</text>
+</svg>

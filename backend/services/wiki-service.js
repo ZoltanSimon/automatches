@@ -14,6 +14,7 @@ import { slugify, wikiPath } from "../../shared/urls.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WIKI_DIR = path.join(__dirname, "../../content/wiki");
+const WIDGET_MARKER = "<!-- widget -->";
 
 let hbs = null;
 let cache = { signature: "", articles: [], bySlug: new Map() };
@@ -81,7 +82,10 @@ async function loadArticles() {
     const raw = await fs.readFile(path.join(WIKI_DIR, file), "utf8");
     const { data, content } = matter(raw);
     const slug = path.basename(file, ".md");
-    const { html, toc } = await renderBody(content);
+    const { html: fullHtml, toc } = await renderBody(content);
+    // Articles with a live widget (front matter "widget") mark where it goes
+    // with <!-- widget -->; the route renders it between the two halves.
+    const [html, htmlAfter = ""] = fullHtml.split(WIDGET_MARKER);
     const updated = toIsoDate(data.updated);
     articles.push({
       slug,
@@ -98,8 +102,12 @@ async function loadArticles() {
       imageAlt: data.imageAlt || "",
       oldAnchors: data.oldAnchors || [],
       relatedSlugs: data.related || [],
+      widget: data.widget || null,
       html,
+      htmlAfter,
       toc,
+      // Where a widget's own headings slot into the table of contents.
+      widgetTocIndex: toc.filter((entry) => html.includes(`id="${entry.id}"`)).length,
     });
   }
   articles.sort((a, b) => a.order - b.order);

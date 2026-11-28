@@ -4,10 +4,11 @@ import { getLeagueStandingsFromDb, loadLeagueSeasonRows, loadLeagues } from "../
 import { mergeWorldCupGroupStandings, parseStringList, wait } from "../lib/backend-helper.js";
 import { lastMatchesFromLeague } from "./matches-service.js";
 import { getTeamById } from "./teams-service.js";
-import { readFile } from "fs/promises";
+import { access, readFile } from "fs/promises";
 import path from "path";
 import { CURRENT_SEASON, defaultLeagues } from "../../shared/defaults.js";
-import { matchUrl, teamUrl } from "../lib/site-urls.js";
+import { slugify } from "../../shared/urls.js";
+import { catalogTeam, leagueUrl, matchUrl, teamUrl } from "../lib/site-urls.js";
 
 export { CURRENT_SEASON, defaultLeagues } from "../../shared/defaults.js";
 
@@ -61,6 +62,91 @@ export async function updateLeagueSeasonData(leagueID, season, {
 }) {
   const dataToWrite = await getResultsDateFn(leagueID, season);
   return writeLeagueToServerFn(leagueID, dataToWrite.response, season);
+}
+
+/** League file name for a season, matching writeLeagueToServer: current season has no suffix. */
+export function leagueSeasonFileName(leagueID, season) {
+  return Number(season) === CURRENT_SEASON ? `${leagueID}.json` : `${leagueID}_${season}.json`;
+}
+
+async function fileExists(filePath) {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * LeagueSeason rows (optionally limited to leagueIDs) whose fixtures file doesn't exist yet in
+ * leaguesDir, i.e. seasons that were registered but never imported.
+ */
+export async function findMissingLeagueSeasons(leaguesDir, leagueIDs = []) {
+  const filter = new Set((leagueIDs || []).map(Number).filter(Boolean));
+  const rows = (await loadLeagueSeasonRows())
+    .filter((row) => filter.size === 0 || filter.has(row.leagueID))
+    .sort((a, b) => a.leagueID - b.leagueID || b.season - a.season);
+
+  const missing = [];
+  for (const { leagueID, season } of rows) {
+    if (!(await fileExists(path.join(leaguesDir, leagueSeasonFileName(leagueID, season))))) {
+      missing.push({ leagueID, season });
+    }
+  }
+  return missing;
+}
+
+/**
+ * Fetches fixtures for every missing league season and imports them (one API request per season).
+ * Seasons where the API returns errors or no fixtures aren't written, so they're retried next run.
+ */
+export async function importMissingLeagueSeasons(missing, {
+  getResultsDateFn,
+  writeLeagueToServerFn,
+  hasApiErrorsFn,
+  logPrefix = "[import-missing-league-seasons]",
+}) {
+  const imported = [];
+  const empty = [];
+  const failed = [];
+
+  for (let index = 0; index < missing.length; index += 1) {
+    const { leagueID, season } = missing[index];
+    const label = `${index + 1}/${missing.length} league ${leagueID} season ${season}`;
+
+    try {
+      const data = await getResultsDateFn(leagueID, season);
+      const fixtures = Array.isArray(data?.response) ? data.response : [];
+
+      if (hasApiErrorsFn(data)) {
+        console.warn(`${logPrefix} ${label}: API error`, data?.errors);
+        failed.push({ leagueID, season, error: data?.errors });
+      } else if (fixtures.length === 0) {
+        console.log(`${logPrefix} ${label}: no fixtures`);
+        empty.push({ leagueID, season });
+      } else {
+        await writeLeagueToServerFn(leagueID, fixtures, season);
+        console.log(`${logPrefix} ${label}: ${fixtures.length} fixtures`);
+        imported.push({ leagueID, season, fixtures: fixtures.length });
+      }
+    } catch (error) {
+      console.error(`${logPrefix} ${label}: failed`, error);
+      failed.push({ leagueID, season, error: error.message });
+    }
+
+    if (index < missing.length - 1) {
+      await wait(UPDATE_LEAGUES_DELAY_MS);
+    }
+  }
+
+  return {
+    requested: missing.length,
+    imported: imported.length,
+    fixtures: imported.reduce((total, row) => total + row.fixtures, 0),
+    empty,
+    failed,
+  };
 }
 
 export async function updateCurrentSeasonLeagues(leaguesCache, {
@@ -921,6 +1007,74 @@ function buildKnockoutRounds(matches) {
 
 export function getLeagueById(leagueID) {
   return allDBLeagues.find((league) => Number(league.id) === Number(leagueID)) || null;
+}
+
+function competitionTile(league) {
+  const seasons = (league.seasons || []).map((season, index) => ({
+    season,
+    label: String(season),
+    url: leagueUrl(league.id, season),
+    current: index === 0,
+  }));
+  return {
+    id: league.id,
+    name: league.name,
+    url: leagueUrl(league.id),
+    seasons,
+    seasonCount: seasons.length,
+  };
+}
+
+// A league's nation is a national-team row; "World" (id 0) or an unknown id
+// means the competition isn't tied to one country.
+function competitionCountry(league) {
+  const nation = Number(league.nation);
+  const team = nation > 0 ? catalogTeam(nation) : null;
+  return team && team.name !== "World" ? { id: nation, name: team.name } : null;
+}
+
+/**
+ * Every competition in the catalog with the seasons we hold, for the wiki's
+ * competitions page: international club competitions, domestic competitions
+ * grouped by country (alphabetical; leagues before cups), then national-team
+ * tournaments. The catalog is already filtered to visible leagues and sorted
+ * by sort_order; seasons are newest first.
+ */
+export function getCompetitionGroups() {
+  const leagues = allDBLeagues || [];
+  // Anything that isn't a national-team tournament counts as a club
+  // competition, so an unexpected type never drops a league from the page.
+  const clubs = leagues.filter((league) => league.type !== "nt");
+
+  const international = clubs.filter((league) => !competitionCountry(league)).map(competitionTile);
+
+  const countries = new Map();
+  for (const league of clubs) {
+    const country = competitionCountry(league);
+    if (!country) continue;
+    if (!countries.has(country.id)) {
+      countries.set(country.id, { id: `country-${slugify(country.name)}`, nationId: country.id, name: country.name, leagues: [] });
+    }
+    countries.get(country.id).leagues.push(league);
+  }
+  const typeRank = (league) => (league.type === "league" ? 0 : 1);
+  const domestic = [...countries.values()]
+    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+    .map(({ leagues: countryLeagues, ...country }) => {
+      // Stable sort keeps sort_order within leagues and within cups.
+      const items = [...countryLeagues].sort((a, b) => typeRank(a) - typeRank(b)).map(competitionTile);
+      // How many grid columns the country's block takes on the page.
+      const span = items.length >= 3 ? "full" : items.length === 2 ? "two" : "one";
+      return { ...country, items, count: items.length, span };
+    });
+
+  const nationalTeams = leagues.filter((league) => league.type === "nt").map(competitionTile);
+
+  return [
+    { id: "international-club-competitions", title: "International club competitions", items: international, count: international.length },
+    { id: "domestic-competitions", title: "Domestic competitions", countries: domestic, count: domestic.reduce((total, country) => total + country.count, 0) },
+    { id: "national-teams", title: "National teams", items: nationalTeams, count: nationalTeams.length },
+  ].filter((group) => group.count > 0);
 }
 
 export function groupByLeague(matches) {

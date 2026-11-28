@@ -89,7 +89,7 @@
 
       <td class="match-list-logo-td left" onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
         <img class="match-list-team-logo logo-picture" src="/images/logos/{{teams.home.id}}.png"
-          alt="{{teams.home.name}}" title="{{teams.home.name}}" width="44px">
+          alt="{{teams.home.name}}" title="{{teams.home.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
       </td>
 
       {{#if (eq fixture.status.short "PST")}}
@@ -124,7 +124,7 @@
 
       <td class="match-list-logo-td right" onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
         <img class="match-list-team-logo logo-picture" src="/images/logos/{{teams.away.id}}.png"
-          alt="{{teams.away.name}}" title="{{teams.away.name}}" width="44px">
+          alt="{{teams.away.name}}" title="{{teams.away.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
       </td>
 
       <td class="match-list-team-name-td right" id="{{teams.away.id}}"
@@ -154,7 +154,7 @@
 
       <td class="match-list-logo-td left" onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
         <img class="match-list-team-logo" src="/images/logos/{{teams.home.id}}.png" alt="{{teams.home.name}}"
-          title="{{teams.home.name}}" width="44px">
+          title="{{teams.home.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
       </td>
 
       {{#if (eq fixture.status.short "PST")}}
@@ -189,7 +189,7 @@
 
       <td class="match-list-logo-td right" onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
         <img class="match-list-team-logo" src="/images/logos/{{teams.away.id}}.png" alt="{{teams.away.name}}"
-          title="{{teams.away.name}}" width="44px">
+          title="{{teams.away.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
       </td>
 
       <td class="match-list-team-name-td right" id="{{teams.away.id}}"

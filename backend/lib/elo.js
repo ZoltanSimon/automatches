@@ -106,7 +106,8 @@ function isFinalRound(round) {
 
 function isFriendly(league, round) {
   const id = Number(league?.id);
-  if (id === 10) {
+  if (id === 10 || id === 667) {
+    // 10 = national-team friendlies, 667 = club friendlies ("Friendlies Clubs" doesn't match /friendly/)
     return true;
   }
   return FRIENDLY_NAME.test(leagueName(league)) || FRIENDLY_NAME.test(roundName(round));

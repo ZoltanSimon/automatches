@@ -22,6 +22,10 @@
 
       <div class="wiki-body">
         {{{article.html}}}
+        {{#if competitionGroups}}
+        {{> wiki-competitions groups=competitionGroups}}
+        {{/if}}
+        {{{article.htmlAfter}}}
       </div>
 
       <nav class="wiki-pager" aria-label="More wiki articles">
@@ -40,11 +44,11 @@
       </nav>
     </article>
 
-    {{#if article.toc.length}}
+    {{#if toc.length}}
     <nav class="wiki-toc" aria-label="On this page">
       <h2 class="wiki-side-title">On this page</h2>
       <ol>
-        {{#each article.toc}}
+        {{#each toc}}
         <li><a href="#{{this.id}}">{{this.text}}</a></li>
         {{/each}}
       </ol>

@@ -2616,6 +2616,10 @@ tr td.match-list-center-td + td.match-list-center-td {
   color: #457B9D;
 }
 
+.match-list-team-logo {
+  display: inline-block;
+}
+
 .match-list-logo-td {
   text-align: center;
   cursor: pointer;
@@ -3183,8 +3187,8 @@ tr td.match-list-center-td + td.match-list-center-td {
     width: 30px;
   }
   .match-list-logo-td {
-    text-align: center;
-    cursor: pointer;
+    width: 1%;
+    padding: 3px 2px;
   }
   .match-list-team-name-td {
     padding: 4px;

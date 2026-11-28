@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { getPlayers, getResultsDate, getSquad as getSquadFromApi, getStandingsFromApi, getTransfersByTeam, getPlayerStatsFromApi, getTeamsByPlayer, hasApiErrors } from "./webapi-handler.js";
 import { getAllMatchesFromDbUntilDate, loadLeagues, loadPlayers, loadTeams, saveLeagueStandingsToDb, insertTeamsToDb, getLeagueFromDb, saveTransfersToDb, getTeamsDueForTransferUpdate, markTeamTransfersUpdated, saveSquadToDb, getTeamsDueForSquadUpdate, getMatchDetailsById, getMatchIdsMissingDetails, getFinishedMatchesMissingXg, getTeamEloForTeam, getEloRankings, setMatchFotmob } from "../data-access.js";
-import { dataDir, writeLeagueToServer, saveMatchToServer } from "../services/json-reader.js";
+import { dataDir, leaguesDir, writeLeagueToServer, saveMatchToServer } from "../services/json-reader.js";
 import { forceRefreshRegistry, getRegistry, patchLoadedMatch, upsertRegistryMatchIfLoaded } from "../services/registry-service.js";
 import { fetchAndSavePlayerTransfers, insertAllPlayers, refetchPlayer, refetchTeamSquadAndTransfers, startPlayerFetchJob, updatePlayerProfilesFromFiles } from "../services/players-service.js";
 import { localhostOnly, wait } from "../lib/backend-helper.js";
-import { CURRENT_SEASON, parseLeagueIds, updateCurrentSeasonLeagues, updateLeagueSeasonData } from "../services/leagues-service.js";
+import { CURRENT_SEASON, findMissingLeagueSeasons, importMissingLeagueSeasons, parseLeagueIds, updateCurrentSeasonLeagues, updateLeagueSeasonData } from "../services/leagues-service.js";
 import { findMissingFinishedMatches, grabMatchesByIds, hydrateMissingMatches, matchesOnDay, matchesInRound, refetchLeagueRound, refetchMatchesOnDay, setManualMatchXg } from "../services/matches-service.js";
 import { fetchExternalMatchXg, fetchFotmobMatchById } from "../services/xg-lookup-service.js";
 import { findMatchIdsMissingFotmob, getFotmobBackfillStatus, startFotmobBackfill, stopFotmobBackfill } from "../services/fotmob-backfill-service.js";
@@ -22,6 +22,7 @@ let missingMatchesHydrationJobRunning = false;
 let transfersJobRunning = false;
 let squadsJobRunning = false;
 let eloBackfillJobRunning = false;
+let missingSeasonsJobRunning = false;
 
 function apiPayloadHasErrors(data) {
   return hasApiErrors(data);
@@ -416,6 +417,43 @@ export function createApiRouter({ setAllDbState, allDBLeagues = [] }) {
       success: true,
       ...leagueUpdate,
     });
+  });
+
+  // Imports every LeagueSeason row that has no fixtures file yet (e.g. newly added leagues/seasons).
+  // ?leagueID=1,2 limits it to those leagues; ?dryRun=1 only lists what would be fetched.
+  router.get("/import-missing-league-seasons", async (request, response) => {
+    const leagueIDs = parseLeagueIds(request.query.leagueID, { fallback: [], unique: true });
+    const dryRun = ["1", "true"].includes(String(request.query.dryRun || "").toLowerCase());
+
+    if (!dryRun && missingSeasonsJobRunning) {
+      return response.status(409).json({ success: false, message: "Missing-seasons import is already running" });
+    }
+
+    try {
+      const missing = await findMissingLeagueSeasons(leaguesDir, leagueIDs);
+      const leagues = [...new Set(missing.map((row) => row.leagueID))];
+      if (dryRun || missing.length === 0) {
+        return response.json({ success: true, dryRun, missingSeasons: missing.length, leagues, missing });
+      }
+
+      missingSeasonsJobRunning = true;
+      console.log(`[import-missing-league-seasons] Fetching ${missing.length} seasons across ${leagues.length} leagues...`);
+      const result = await importMissingLeagueSeasons(missing, {
+        getResultsDateFn: getResultsDate,
+        writeLeagueToServerFn: writeLeagueToServer,
+        hasApiErrorsFn: hasApiErrors,
+      });
+      leaguesCache = await loadLeagues();
+      console.log("[import-missing-league-seasons] Done.", { ...result, empty: result.empty.length, failed: result.failed.length });
+      return response.json({ success: true, leagues, ...result });
+    } catch (error) {
+      console.error("[import-missing-league-seasons] Job failed:", error);
+      return response.status(500).json({ success: false, message: error.message || "Failed to import missing seasons" });
+    } finally {
+      if (!dryRun) {
+        missingSeasonsJobRunning = false;
+      }
+    }
   });
 
   router.get("/update-league-all-seasons", async (request, response) => {
