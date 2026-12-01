@@ -483,7 +483,7 @@ app.get("/player/:id/:slug?", async (request, response) => {
       return renderNotFound(request, response, "We couldn't find that player.");
     }
 
-    const { details, leagues, selectedLeague } = playerPageData;
+    const { details, leagues, leagueBreakdown, selectedLeague } = playerPageData;
     const playerTransfers = await getTransfersByPlayer(playerID);
     const player = details.player;
     const displayName = player.fullName || player.name;
@@ -511,6 +511,7 @@ app.get("/player/:id/:slug?", async (request, response) => {
       matches: details.matches,
       playerTransfers,
       leagues,
+      leagueBreakdown,
       selectedPLeagues: selectedLeague,
     });
   } catch (error) {

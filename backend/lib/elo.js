@@ -113,6 +113,10 @@ function isFriendly(league, round) {
   return FRIENDLY_NAME.test(leagueName(league)) || FRIENDLY_NAME.test(roundName(round));
 }
 
+export function isFriendlyCompetition(league) {
+  return isFriendly(league, null);
+}
+
 function isWorldCup(league) {
   const id = Number(league?.id);
   const name = leagueName(league);

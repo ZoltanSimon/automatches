@@ -1,4 +1,5 @@
 import { CURRENT_SEASON } from "../shared/defaults.js";
+import { hasLogo } from "./lib/image-files.js";
 import pool from "./config.js";
 import { allDBTeams, getCatalogLeague } from "./lib/catalog.js";
 import { getTeamById, isAgeGroupNationalSide } from "./services/teams-service.js";
@@ -115,6 +116,47 @@ function buildNationIdResolver() {
 
     return nationIdByName.get(key) ?? null;
   };
+}
+
+function nameTokens(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length > 1);
+}
+
+// API-Football sometimes records a move to an unknown club as a "club" named after the
+// player ("M. Raphael" -> "Raphael Michel"). Such a club's name uses only the player's name tokens.
+export function isPlayerNamePlaceholderTransfer(row) {
+  const playerTokens = new Set([
+    ...nameTokens(row?.player_first_name),
+    ...nameTokens(row?.player_last_name),
+    ...nameTokens(row?.player_name),
+  ]);
+  if (playerTokens.size === 0) return false;
+
+  // Otherwise: a crest-less "club" of 2-3 words that shares a word with the player's name,
+  // where every other word starts with the player's first initial ("M. Raphael" -> "Raphael Michel",
+  // "Yurij Obert" -> "Obert Yuriy").
+  const initial = String(row?.player_name || "").trim().charAt(0).toLowerCase();
+
+  return [
+    [row?.team_in_name, row?.team_in_id],
+    [row?.team_out_name, row?.team_out_id],
+  ].some(([clubName, clubId]) => {
+    const clubTokens = nameTokens(clubName);
+    if (clubTokens.length >= 2 && clubTokens.every((token) => playerTokens.has(token))) {
+      return true;
+    }
+    if (!initial || clubTokens.length < 2 || clubTokens.length > 3 || hasLogo(clubId)) {
+      return false;
+    }
+    const shared = clubTokens.filter((token) => playerTokens.has(token));
+    const others = clubTokens.filter((token) => !playerTokens.has(token));
+    return shared.length >= 1 && others.every((token) => token.startsWith(initial));
+  });
 }
 
 function withoutAgeGroupNation(rows) {
@@ -1654,17 +1696,20 @@ export async function getLatestTransfers(limit = 10, leagueIDs = []) {
          pt.team_out_name,
          p.nation AS player_nation,
          nation.name AS player_nation_name,
-         p.position AS player_position
+         p.position AS player_position,
+         p.first_name AS player_first_name,
+         p.last_name AS player_last_name
        FROM Player_Transfer pt
        LEFT JOIN Player p ON p.id = pt.player_id
        LEFT JOIN Team nation ON nation.ID = p.nation
        WHERE 1=1 ${teamFilter}
        ORDER BY pt.transfer_date DESC, pt.id DESC
-       LIMIT ${safeLimit}`,
+       LIMIT ${safeLimit * 2}`,
       teamParams,
     );
 
-    return withoutAgeGroupNation(rows);
+    // Over-fetch, then drop rows whose "club" is just the player's own name (an API placeholder).
+    return withoutAgeGroupNation(rows.filter((row) => !isPlayerNamePlaceholderTransfer(row))).slice(0, safeLimit);
   } catch (error) {
     console.error("Error loading latest transfers:", error);
     return [];

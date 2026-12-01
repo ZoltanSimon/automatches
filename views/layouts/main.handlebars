@@ -56,8 +56,13 @@
   <header class="site-header">
     <div class="logo-title">
       <div class="logo-brand">
-        <a href="/"><img src="/images/logo.png" alt="Generation Football logo" /></a>
-        <a href="/" aria-label="Generation Football home"><span class="site-title">generationFOOTBALL</span></a>
+        <a href="/" class="logo-link" aria-label="Generation Football home">
+          <img src="/images/logo.png" alt="" width="44" height="44" />
+          <span class="site-title">generation<span class="site-title-accent">FOOTBALL</span></span>
+        </a>
+      </div>
+      <div class="header-league-search-wrapper">
+        {{> league-search leagues=headerLeagues}}
       </div>
       <div class="header-actions">
         <a href="/starting-11" class="header-link" title="Starting 11 Builder" {{#if (eq currentPath "/starting-11")}}aria-current="page"{{/if}}>
@@ -68,19 +73,19 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
           <span class="header-link-text">GF Wiki</span>
         </a>
-        <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+        <button type="button" class="nav-toggle" id="navToggle" aria-controls="mainNav" aria-expanded="false">
+          <span class="nav-toggle-icon" aria-hidden="true">&#9776;</span>
+          <span class="nav-toggle-label">Menu</span>
+        </button>
       </div>
     </div>
-    <div class="header-league-search-wrapper">
-      {{> league-search leagues=headerLeagues}}
-    </div>
-    <nav id="mainNav">
+    <nav id="mainNav" aria-label="Main">
       <ul>
-        <li><a href="/">Home</a></li>
-        <li><a href="/top-players">Players</a></li>
-        <li><a href="/top-teams">Teams</a></li>
-        <li><a href="/transfers">Transfers</a></li>
-        <li><a href="/about">About</a></li>
+        <li><a href="/" {{#if (eq currentPath "/")}}aria-current="page"{{/if}}>Home</a></li>
+        <li><a href="/top-players" {{#if (eq currentPath "/top-players")}}aria-current="page"{{/if}}>Players</a></li>
+        <li><a href="/top-teams" {{#if (eq currentPath "/top-teams")}}aria-current="page"{{/if}}>Teams</a></li>
+        <li><a href="/transfers" {{#if (eq currentPath "/transfers")}}aria-current="page"{{/if}}>Transfers</a></li>
+        <li><a href="/about" {{#if (eq currentPath "/about")}}aria-current="page"{{/if}}>About</a></li>
       </ul>
     </nav>
   </header>
@@ -128,6 +133,11 @@
           closeAllSearches();
 
           if (!isOpen) {
+            // Logos load on first open, not on every page view.
+            dropdown.querySelectorAll('img[data-src]').forEach(function (img) {
+              img.src = img.getAttribute('data-src');
+              img.removeAttribute('data-src');
+            });
             dropdown.hidden = false;
             search.classList.add('open');
             trigger.setAttribute('aria-expanded', 'true');
@@ -181,8 +191,48 @@
     {{{body}}}
   </main>
   <footer>
-    <p>&copy; 2026 generationFOOTBALL - <a style="color: white" href="/privacy-policy">Privacy Policy</a> {{> donate-button compact=true}}</p>
+    <ul class="footer-links">
+      <li><a href="/about">About</a></li>
+      <li><a href="/wiki">GF Wiki</a></li>
+      <li><a href="/privacy-policy">Privacy Policy</a></li>
+      <li>{{> donate-button compact=true}}</li>
+    </ul>
+    <p class="footer-copy">&copy; 2026 generation<span class="footer-copy-accent">FOOTBALL</span></p>
   </footer>
+  <script>
+    (function () {
+      // "Show all columns" buttons under tables that drop columns on phones.
+      document.addEventListener('click', function (event) {
+        var toggle = event.target.closest('.cols-toggle');
+        if (!toggle) return;
+        var scope = toggle.closest('.table-container') || toggle.parentElement;
+        var on = !scope.classList.contains('show-all-cols');
+        scope.classList.toggle('show-all-cols', on);
+        toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+        toggle.textContent = on ? toggle.getAttribute('data-label-on') : toggle.getAttribute('data-label-off');
+        updateScrollEdges();
+      });
+
+      // Fade the edge of a table that scrolls sideways, so it's clear there is more to see.
+      function updateScrollEdges() {
+        document.querySelectorAll('.table-container').forEach(function (box) {
+          var max = box.scrollWidth - box.clientWidth;
+          box.classList.toggle('can-scroll-right', max > 2 && box.scrollLeft < max - 2);
+          box.classList.toggle('can-scroll-left', max > 2 && box.scrollLeft > 2);
+        });
+      }
+
+      document.addEventListener('scroll', function (event) {
+        if (event.target.classList && event.target.classList.contains('table-container')) {
+          updateScrollEdges();
+        }
+      }, true);
+      window.addEventListener('resize', updateScrollEdges);
+      window.addEventListener('load', updateScrollEdges);
+      document.addEventListener('gf:table-sorted', updateScrollEdges);
+      setTimeout(updateScrollEdges, 1500);
+    })();
+  </script>
 </body>
 
 </html>

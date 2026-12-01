@@ -1,32 +1,127 @@
 @use 'tokens' as *;
+@use 'brand' as *;
 
 $gray: #333;
 $light-gray: #ccc;
 $background-gray: #f8f9fa;
 $green: $brand-green;
-$gray-neutral: gray;
+$gray-neutral: $neutral;
 $table-radius: 4px;
 $filter-icon-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z'/%3E%3C/svg%3E");
 
 $rating-tones: (
-  "dark-green": (darken($brand-green, 12%), #fff),
+  "dark-green": (darken($brand-green, 8%), #fff),
   "green": ($brand-green, #fff),
-  "yellow": (#ffeb3b, #000),
-  "orange": (#ff9800, #fff),
-  "red": (#f44336, #fff)
+  "yellow": ($caution, $ink),
+  "orange": (#ff9800, $ink),
+  "red": ($red, #fff)
 );
+
+:root {
+  --gf-stripe: 56px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --gf-stripe: 36px;
+  }
+}
 
 body {
   font-family: "Source Sans 3", Arial, sans-serif;
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  background: $page-bg;
+  color: $ink;
+  // Footer sits at the bottom of short pages instead of floating over content.
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+
+  > main {
+    flex: 1 0 auto;
+  }
+}
+
+// Form controls don't inherit the page font by default (they fell back to Arial).
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
 a {
   text-decoration: none;
   color: $text-color;
   font-weight: bold;
+}
+
+// Links in running text look like links; links in tables underline on hover.
+p a,
+.prose a,
+.rect-note a,
+.rectangle > span a {
+  color: $dark-blue;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+td a:hover,
+.cell-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+// One visible focus style for every interactive element.
+:focus-visible {
+  outline: 3px solid $focus-ring;
+  outline-offset: 2px;
+}
+
+// On dark navy surfaces the ring is light instead.
+.main-table-header,
+.match-header,
+.team-page-header,
+.player-page-header,
+.lineup-title-row,
+.match-events-header,
+footer {
+  :focus-visible {
+    outline-color: $lightest-blue;
+  }
+}
+
+// A whole table cell (or most of it) as a link: full-height hit area, cell styling kept.
+.cell-link {
+  display: flex;
+  align-items: center;
+  justify-content: inherit;
+  min-height: 44px;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.match-list-team-name-td .cell-link {
+  justify-content: flex-end;
+}
+
+.match-list-team-name-td.right .cell-link,
+.match-list-team-name-td.away .cell-link {
+  justify-content: flex-start;
+}
+
+.match-list-logo-td .cell-link,
+.match-list-center-td .cell-link,
+.match-list-date .cell-link {
+  justify-content: center;
+}
+
+.match-list-date .cell-link {
+  flex-direction: column;
 }
 
 .cursor-pointer {
@@ -42,6 +137,76 @@ h1,
 h2 {
   margin-top: 0px;
   display: inline-block;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 32px;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+h3 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+@media (max-width: 600px) {
+  h1 {
+    font-size: 28px;
+  }
+
+  h2 {
+    font-size: 22px;
+  }
+
+  h3 {
+    font-size: 18px;
+  }
+}
+
+// Home: one line that says what the site is.
+.home-intro {
+  max-width: 1800px;
+  margin: 4px auto 16px;
+  padding: 0 12px;
+}
+
+.home-intro__title {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 28px;
+  color: $dark-blue;
+}
+
+.home-intro__text {
+  margin: 0;
+  font-size: 17px;
+  color: $ink-muted;
+
+  a {
+    color: $dark-blue;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-intro {
+    margin-bottom: 10px;
+    padding: 0 8px;
+  }
+
+  .home-intro__title {
+    font-size: 22px;
+  }
+
+  .home-intro__text {
+    font-size: 15px;
+  }
 }
 
 // A page's main <h1> that keeps the look of the element it replaced.
@@ -73,6 +238,8 @@ table {
   border-spacing: 0;
   border-radius: $table-radius;
   overflow: hidden;
+  // clip, unlike hidden, doesn't make the table a scroll box, so sticky columns work.
+  overflow: clip;
 }
 
 // In standards mode an image sits on the text baseline, which lifts logos
@@ -118,20 +285,30 @@ th {
   font-size: 16px;
 }
 
+table tbody tr {
+  background-color: $surface;
+}
+
 table tbody tr:nth-child(even) {
-  background-color: lighten($light-blue, 10%);
+  background-color: $surface-alt;
 }
 
 table tbody tr:hover {
-  background-color: $lightest-blue;
+  background-color: $row-hover;
 }
 
 .match-page table tbody tr:hover {
-  background-color: transparent;
+  background-color: $surface;
 }
 
 .match-page table tbody tr:nth-child(even):hover {
-  background-color: lighten($light-blue, 10%);
+  background-color: $surface-alt;
+}
+
+// Numbers line up in columns.
+td,
+th {
+  font-variant-numeric: tabular-nums;
 }
 
 form label {
@@ -145,24 +322,54 @@ form label {
 }
 
 footer {
-  background-color: $dark-blue;
+  @include video-navy;
   color: $white;
   text-align: center;
-  padding: 5px;
-  position: fixed;
-  width: 100%;
-  bottom: 0;
+  padding: 16px;
+  margin-top: 24px;
 
   p {
-    margin: 3px;
+    margin: 0;
+  }
+
+  a {
+    color: $white;
   }
 
   .donate-button {
     display: inline-block;
-    margin-left: 8px;
     vertical-align: middle;
     line-height: 0;
   }
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 20px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.footer-copy {
+  font-size: 14px;
+  color: rgba($white, 0.85);
+}
+
+.footer-copy-accent {
+  color: #ff9aa3;
 }
 
 .donate-button {
@@ -184,6 +391,67 @@ footer {
 
 .content {
   padding: 20px;
+  max-width: 70ch;
+  line-height: 1.5;
+  font-size: 17px;
+
+  h1 {
+    display: block;
+    margin: 0 0 12px;
+    color: $dark-blue;
+  }
+
+  h2 {
+    display: block;
+    margin: 28px 0 8px;
+    color: $dark-blue;
+  }
+
+  a {
+    color: $dark-blue;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  li {
+    margin-bottom: 6px;
+  }
+}
+
+.prose-lead {
+  font-size: 19px;
+  color: $ink;
+}
+
+.about-donate {
+  margin: 8px 0 16px;
+}
+
+.about-links {
+  padding-left: 0;
+  list-style: none;
+
+  // Red dot bullets, as in the promo videos.
+  li {
+    position: relative;
+    padding-left: 22px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 0.55em;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: $red;
+      box-shadow: 0 0 0 3px rgba($red, 0.2);
+    }
+  }
+}
+
+.about-footer {
+  margin-top: 28px;
 }
 
 .wiki-info {
@@ -193,12 +461,13 @@ footer {
 }
 
 .wiki-info__button {
-  width: 22px;
-  height: 22px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 2px solid $dark-blue;
   border-radius: 50%;
-  background: $lightest-blue;
+  background: $surface;
   color: $dark-blue;
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
@@ -207,11 +476,17 @@ footer {
   line-height: 1;
   cursor: pointer;
 
+  // 44px touch target around the small visible circle.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
   &:hover,
   &:focus-visible {
     background: $dark-blue;
     color: $lightest-blue;
-    outline: none;
   }
 }
 
@@ -319,6 +594,21 @@ footer {
     background-color: currentColor;
     -webkit-mask: $filter-icon-mask center / contain no-repeat;
     mask: $filter-icon-mask center / contain no-repeat;
+  }
+
+  // Bigger hit area than the 18px icon box; it extends right and down, away from the sort arrow.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -6px -8px -8px 0;
+  }
+}
+
+@media (hover: none) {
+  // No hover on touch screens: keep filter and sort controls visible.
+  .stat-filter-trigger,
+  .sortable.has-stat-filter-trigger .sort-indicator {
+    opacity: 0.85;
   }
 }
 
@@ -521,9 +811,7 @@ footer {
   box-sizing: border-box;
 
   &:focus {
-    outline: none;
-    border-color: $red;
-    box-shadow: 0 0 0 2px rgba($red, 0.15);
+    border-color: $light-blue;
   }
 }
 
@@ -720,21 +1008,33 @@ footer {
 #left,
 #right {
   display: grid;
-  padding: 8px;
-  border: 1px solid $dark-blue;
+  padding: 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
   text-align: left;
   box-sizing: border-box;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
   overflow: visible;
-  background-color: $light-blue;
+  background-color: $surface;
+  box-shadow: 0 1px 2px rgba($ink, 0.08), 0 2px 8px rgba($ink, 0.06);
 
   .rect-header {
     display: grid;
     grid-column: 1/4;
     grid-template-columns: auto auto 1fr auto;
     align-items: center;
-    gap: 8px;
+    gap: 8px 12px;
+  }
+
+  .rect-title a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 
   .rect-title {
@@ -784,12 +1084,13 @@ footer {
       display: flex;
       align-items: center;
       gap: 8px;
-      border: 1px solid $dark-blue;
+      min-height: 44px;
+      border: 1px solid $border;
       border-radius: 4px;
-      background: $lightest-blue;
+      background: $surface;
       color: $dark-blue;
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 4px 8px;
       font-size: 14px;
       text-align: left;
 
@@ -800,8 +1101,14 @@ footer {
         flex-shrink: 0;
       }
 
+      &:hover {
+        background: $row-hover;
+      }
+
       &.selected-league {
-        border: 4px solid $red;
+        border: 2px solid $dark-blue;
+        background: $light-blue;
+        font-weight: 700;
       }
     }
   }
@@ -834,11 +1141,21 @@ footer {
     justify-self: end;
 
     a::before {
-      content: '▼ ';
+      content: '';
+      width: 14px;
+      height: 14px;
+      background-color: currentColor;
+      -webkit-mask: $filter-icon-mask center / contain no-repeat;
+      mask: $filter-icon-mask center / contain no-repeat;
     }
 
-    &.active a::before {
-      content: '▲ ';
+    a::after {
+      content: '▾';
+      font-size: 14px;
+    }
+
+    &.active a::after {
+      content: '▴';
     }
   }
 
@@ -846,15 +1163,52 @@ footer {
   h1,
   h2 {
     font-size: 24px;
+    line-height: 1.2;
     color: $dark-blue;
     margin: 0;
   }
 
+  // Section titles: heavy type with a red + light-blue double stripe in front,
+  // the vertical-line motif from the promo videos.
   .rect-title h1,
   .rect-title h2 {
     display: flex;
     align-items: center;
     gap: 10px;
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+
+    &::before {
+      content: "";
+      flex-shrink: 0;
+      align-self: stretch;
+      width: 5px;
+      min-height: 1.1em;
+      margin-right: 7px;
+      border-radius: 2px;
+      background: $red;
+      box-shadow: 8px 0 0 rgba($blue, 0.45);
+    }
+  }
+
+  // Keeps a title logo beside the text instead of stacking above it.
+  .rect-title a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rect-title a:hover {
+    text-decoration-color: $red;
+    text-decoration-thickness: 2px;
+  }
+
+  // A hairline under the title row separates it from the section's content.
+  > .rect-header {
+    padding-bottom: 10px;
+    border-bottom: 1px solid $border;
   }
 
   .rect-title-logo {
@@ -865,12 +1219,8 @@ footer {
   }
 
   .more-link {
-    font-size: 18px;
+    font-size: 16px;
     text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
   }
 
   #fixtures-info,
@@ -887,13 +1237,18 @@ footer {
 
 .league-info h1,
 .league-info h2 {
-  font-size: 42px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  color: #f0f4f8;
+  font-size: 32px;
+  font-weight: 700;
+  color: $white;
   margin: 0;
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+@media (max-width: 760px) {
+  .league-info h1,
+  .league-info h2 {
+    font-size: 26px;
+  }
 }
 
 .players-page-layout,
@@ -952,9 +1307,9 @@ footer {
   }
 
   &.active {
-    background: $red;
-    color: $lightest-blue;
-    border-color: $red;
+    background: $dark-blue;
+    color: $white;
+    border-color: $dark-blue;
   }
 }
 
@@ -1016,20 +1371,28 @@ footer {
 
 }
 
+// Buttons. Primary: filled navy, one main action per view (e.g. "All players ►").
+// Secondary: outlined, for filters and toggles. Red is kept for negative values only.
 .more-button {
-  background-color: $red;
-  color: $lightest-blue;
-  border: none;
-  padding: 6px 15px;
-  font-weight: bold;
+  background-color: $dark-blue;
+  color: $white;
+  border: 1px solid $dark-blue;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
   border-radius: 8px;
   cursor: pointer;
   user-select: none;
-  height: 24px;
-  transition: all 0.3s ease;
-  display: flex;
+  min-height: 40px;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease;
+  display: inline-flex;
   align-items: center;
-  gap: 6px; // Space between icon and arrow
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-decoration: none;
 
   .filter-icon {
     width: 16px;
@@ -1038,23 +1401,55 @@ footer {
   }
 
   &:hover {
-    background-color: darken($red, 10%);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-    transform: translateY(-2px);
+    background-color: #2a4a75;
   }
 
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .toggle-icon {
     display: inline-block;
-    transition: transform 0.3s ease;
+    transition: transform 0.2s ease;
   }
 
   &.active .toggle-icon {
     transform: rotate(180deg);
+  }
+}
+
+.more-button--secondary {
+  background-color: $surface;
+  color: $dark-blue;
+
+  .filter-icon {
+    filter: none;
+  }
+
+  &:hover {
+    background-color: $surface-alt;
+  }
+
+  &.active {
+    background-color: $dark-blue;
+    color: $white;
+
+    .filter-icon {
+      filter: brightness(0) invert(1);
+    }
+  }
+}
+
+.rect-expand-league-list.active .more-button {
+  background-color: $dark-blue;
+  color: $white;
+}
+
+@media (max-width: 660px) {
+  .more-button {
+    min-height: 44px;
   }
 }
 
@@ -1065,6 +1460,328 @@ footer {
   width: 100%;
   min-height: min-content;
   align-self: start;
+}
+
+// Fade whichever edge has more table beyond it (classes set by the layout script).
+.table-container.can-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+.table-container.can-scroll-left {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+
+.table-container.can-scroll-left.can-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.logo-picture,
+.player-picture {
+  height: auto;
+}
+
+// Columns that only show on phones (e.g. goal difference instead of "17 : 7").
+.col-mobile {
+  display: none;
+}
+
+.cols-toggle {
+  display: none;
+  margin: 8px auto 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid $dark-blue;
+  border-radius: 8px;
+  background: $surface;
+  color: $dark-blue;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+// Standings
+.standings-rank {
+  width: 40px;
+  padding: 4px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.standings-logo {
+  width: 40px;
+  padding: 2px;
+  text-align: center;
+  border-right: 0;
+
+  a {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+.standings-team {
+  border-left: 0;
+  padding: 0 4px;
+}
+
+.standings-points {
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  // Phones: the table fits the screen with the columns that matter (# Team P GD Form Pts).
+  .col-opt {
+    display: none;
+  }
+
+  .col-mobile {
+    display: table-cell;
+  }
+
+  .cols-toggle {
+    display: block;
+  }
+
+  .show-all-cols .col-opt {
+    display: table-cell;
+  }
+
+  .show-all-cols .col-mobile {
+    display: none;
+  }
+
+  // Compact top-players table: Player, Team, apps, goals, assists, rating.
+  .player-list-compact {
+    th,
+    td {
+      &[data-stat="nation"],
+      &[data-stat="position"],
+      &[data-stat="npg"],
+      &[data-stat="ga"],
+      &[data-stat="gap90"] {
+        display: none;
+      }
+    }
+  }
+
+  // Club crests explain themselves: no "Team" header, so the name column gets the room.
+  .player-list-compact {
+    .player-team-header {
+      width: 40px;
+      padding: 0;
+    }
+
+    .player-team-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .player-club {
+      padding: 2px;
+    }
+
+    // Stat columns shrink to their content; the spare width goes to the player name.
+    th[data-stat],
+    td[data-stat] {
+      width: 1%;
+      padding-inline: 4px;
+      white-space: nowrap;
+    }
+  }
+
+  // Compact top-teams table: crest, Team, Form, Elo, Rating (the ranking inputs).
+  .team-list-compact {
+    th,
+    td {
+      &[data-stat="played"],
+      &[data-stat="goals"],
+      &[data-stat="xG"],
+      &[data-stat="corners"],
+      &[data-stat="shotsOnGoal"] {
+        display: none;
+      }
+    }
+
+    // The second header row only holds For/Ag labels of the hidden pairs.
+    thead tr + tr {
+      display: none;
+    }
+  }
+
+  .show-all-cols .team-list-compact {
+    th,
+    td {
+      &[data-stat="played"],
+      &[data-stat="goals"],
+      &[data-stat="xG"],
+      &[data-stat="corners"],
+      &[data-stat="shotsOnGoal"] {
+        display: table-cell;
+      }
+    }
+
+    thead tr + tr {
+      display: table-row;
+    }
+  }
+
+  .show-all-cols .player-list-compact {
+    th,
+    td {
+      &[data-stat="nation"],
+      &[data-stat="position"],
+      &[data-stat="npg"],
+      &[data-stat="ga"],
+      &[data-stat="gap90"] {
+        display: table-cell;
+      }
+    }
+  }
+
+  .standings-logo {
+    width: 30px;
+  }
+
+  .standings-rank {
+    width: 24px;
+    padding: 2px;
+  }
+}
+
+// Wide player tables (Top Players page): the photo and name stay put while the stats scroll.
+@media (max-width: 980px) {
+  #player-list-table:not(.player-list-compact) {
+    tbody td:nth-child(1),
+    tbody td:nth-child(2),
+    thead th:first-child {
+      position: sticky;
+      z-index: 2;
+      background-color: inherit;
+    }
+
+    thead th:first-child {
+      left: 0;
+      background-color: $dark-blue;
+    }
+
+    tbody td:nth-child(1) {
+      left: 0;
+    }
+
+    tbody td:nth-child(2) {
+      left: 44px;
+      box-shadow: 1px 0 0 $border;
+    }
+
+    tbody tr td:nth-child(1),
+    tbody tr td:nth-child(2) {
+      background-color: $surface;
+    }
+
+    tbody tr:nth-child(even) td:nth-child(1),
+    tbody tr:nth-child(even) td:nth-child(2) {
+      background-color: $surface-alt;
+    }
+  }
+}
+
+// Match lists
+.match-list-controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+// Keep the "Matches on Day" / "Matches" header row compact.
+#match-list .main-table-header th {
+  padding-block: 4px;
+}
+
+.league-row-cell {
+  text-align: left;
+  font-weight: 700;
+  background: $blue;
+  padding: 0 8px;
+}
+
+// Competition separator rows read as kicker labels.
+.league-row-link {
+  @include kicker($lightest-blue);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+}
+
+.league-row-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: $white;
+  text-decoration: none;
+
+  img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.match-list-kickoff .cell-link {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.match-list-day {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.match-list-empty {
+  padding: 16px;
+  text-align: center;
+  font-weight: 600;
+  color: $ink-muted;
+}
+
+.match-list-comp-td {
+  width: 32px;
+  padding: 2px 4px;
+
+  img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+}
+
+.mini-match-list {
+  .match-list-team-name-td {
+    width: auto;
+  }
+
+  .match-list-comp-logo {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+  }
 }
 
 .table-pagination {
@@ -1086,8 +1803,8 @@ footer {
   }
 
   button {
-    min-width: 36px;
-    height: 36px;
+    min-width: 44px;
+    height: 44px;
     padding: 0 10px;
     background: $blue;
     color: $lightest-blue;
@@ -1101,8 +1818,6 @@ footer {
 
     &:hover:not(:disabled) {
       background: darken($blue, 8%);
-      box-shadow: 0 6px 14px rgba($dark-blue, 0.2);
-      transform: translateY(-1px);
     }
 
     &[aria-current="page"] {
@@ -1203,9 +1918,11 @@ footer {
 .active-view-clear {
   margin-left: auto;
   padding: 6px 8px;
+  min-height: 44px;
   font-size: 15px;
   font-weight: 700;
-  color: $red;
+  color: $lightest-blue;
+  text-decoration: underline;
 
   &:hover,
   &:focus-visible {
@@ -1281,6 +1998,11 @@ footer {
 
 .player-club {
   width: 40px;
+
+  // The cell is text-align: center, but the flex link inside needs its own centring.
+  .cell-link {
+    justify-content: center;
+  }
 }
 
 .small-played {
@@ -1288,15 +2010,26 @@ footer {
 }
 
 .form-column {
-  width: 50px;
+  width: 96px;
 }
 
-.form-indicator {
-  display: inline-block;
-  width: 18%;
-  height: 28px;
-  margin-right: 1px;
-  border-radius: 2px;
+// Form squares carry the letter too, so the result is readable without colour.
+.form-indicator,
+.form-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 17px;
+  height: 22px;
+  margin-right: 2px;
+  border-radius: 3px;
+  color: $white;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-sizing: border-box;
+  background-color: $green;
 
   &.W {
     background-color: $green;
@@ -1307,18 +2040,57 @@ footer {
   }
 
   &.D {
-    background-color: $gray-neutral;
+    background-color: $neutral;
   }
 }
 
 td .form-indicator {
   &:first-child {
-    margin-left: 1px;
+    margin-left: 2px;
   }
 
   &:last-child {
-    margin-right: 0px;
+    margin-right: 2px;
   }
+}
+
+td[data-stat="form"] > div {
+  justify-content: center;
+}
+
+.rect-note,
+.rating-legend {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+  color: $ink-muted;
+}
+
+.rating-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.rating-legend__label {
+  font-weight: 700;
+  color: $ink;
+}
+
+.rating-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.rating-legend__swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background-size: 100% 100% !important;
 }
 
 .list-header,
@@ -1501,8 +2273,8 @@ td .form-indicator {
 }
 
 .player-position {
-  font-size: 0.85em;
-  color: $dark-blue;
+  font-size: 13px;
+  color: $ink-muted;
   margin-top: 2px;
 }
 
@@ -1529,6 +2301,26 @@ td .form-indicator {
   text-align: center;
 }
 
+// Shown instead of a grey silhouette when there is no photo.
+.player-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 8px;
+  border-radius: 50%;
+  background: $surface-alt;
+  border: 1px solid $border;
+  color: $dark-blue;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.transfer-no-nation {
+  color: $ink-muted;
+}
+
 #player-transfer-table .transfer-player-details-cell {
   width: 18%;
   min-width: 150px;
@@ -1543,6 +2335,7 @@ td .form-indicator {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
   font-weight: 400;
 }
 
@@ -1566,6 +2359,7 @@ td .form-indicator {
 }
 
 .team-competition-table .logo-picture,
+.player-competition-table .logo-picture,
 .team-page-header--team .logo-picture {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 }
@@ -1605,18 +2399,17 @@ td .form-indicator {
 }
 
 .selected-league {
-  border: 4px solid $red;
+  border: 2px solid $dark-blue;
   box-sizing: border-box;
 }
 
 .match-header,
 .team-page-header,
 .player-page-header {
-  background: $dark-blue;
+  @include video-navy;
+  @include hairline-card;
   padding: 16px;
-  margin-bottom: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  border: 1px solid $dark-blue;
+  margin-bottom: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1639,28 +2432,65 @@ td .form-indicator {
   border-left: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-// Both header cards share a fixed height, enough for three competitions.
 .team-page-header--team .stat {
   box-sizing: border-box;
-  height: 132px;
 }
 
-// More than three competitions scroll without a visible scrollbar.
-.team-page-header--team .team-info {
-  margin-inline: auto;
-  flex-shrink: 0;
+.team-page-header--team .team {
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  scrollbar-width: none;
+  align-items: center;
+  gap: 4px;
 
-  &::-webkit-scrollbar {
-    display: none;
+  img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    margin: 0;
+  }
+}
+
+.team-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: $white;
+}
+
+// Competitions as wrapping chips: every one is visible, nothing scrolls or gets cut off.
+.team-competitions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  max-width: 420px;
+  justify-content: center;
+}
+
+.comp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  background: $surface;
+  color: $dark-blue;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+
+  img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
   }
 
-  // Auto margins centre short lists without clipping the top of long ones.
-  .team-competitions {
-    margin: auto;
+  &:hover {
+    text-decoration: underline;
   }
 }
 
@@ -1731,18 +2561,67 @@ td .form-indicator {
 }
 
 .score {
-  font-size: 36px;
+  font-size: 48px;
+  line-height: 1.1;
   font-weight: bold;
   margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-header .team a {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: $white;
+  text-decoration: none;
+
+  img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    margin: 0;
+  }
+
+  &:hover .match-header-team-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.match-header-team-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+// Competition as a kicker line above the round, as in the promo videos.
+.match-header-league {
+  @include kicker($light-blue);
+  display: inline-block;
+  margin-top: 2px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 660px) {
+  .match-header .team a img {
+    width: 52px;
+    height: 52px;
+  }
+
+  .match-header-team-name {
+    font-size: 16px;
+  }
 }
 
 .status {
   display: inline-block;
   padding: 4px 8px;
   background: $brand-green;
-  color: $lightest-blue;
+  color: $white;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
   margin-top: 8px;
 }
 
@@ -1810,16 +2689,18 @@ td .form-indicator {
 }
 
 .match-tab-btn {
-  background: $light-blue;
+  background: $surface;
   border: 1px solid $dark-blue;
+  border-radius: 8px;
   color: $dark-blue;
   font-weight: 700;
-  padding: 8px 14px;
+  min-height: 44px;
+  padding: 0 16px;
   cursor: pointer;
 }
 
 .match-tab-btn:hover:not(.is-active) {
-  background: $lightest-blue;
+  background: $surface-alt;
 }
 
 .match-tab-btn.is-active {
@@ -1900,6 +2781,10 @@ td .form-indicator {
   background: $dark-blue;
 }
 
+.h2h-win {
+  background: $green;
+}
+
 .h2h-draw {
   background: $gray-neutral;
 }
@@ -1965,14 +2850,15 @@ td .form-indicator {
     width: auto;
     justify-self: center;
     padding: 4px;
-    border: 1px solid $dark-blue;
+    border: 1px solid $border;
     border-radius: 4px;
-    background: $light-blue;
+    background: $surface;
   }
 
   .preview-form .form-indicator {
-    flex: 0 0 14px;
-    height: 26px;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 24px;
   }
 }
 
@@ -1984,11 +2870,11 @@ td .form-indicator {
   text-align: center;
 
   .elo-change.up {
-    color: lighten($green, 18%);
+    color: #b5f0cd;
   }
 
   .elo-change.down {
-    color: lighten($red, 18%);
+    color: #ffc9ce;
   }
 
   .elo-change.flat {
@@ -2024,10 +2910,9 @@ td .form-indicator {
 }
 
 .match-score .form-indicator {
-  width: 10px;
-  height: 10px;
+  width: 18px;
+  height: 18px;
   margin-right: 6px;
-  border-radius: 50%;
   vertical-align: 1px;
 }
 
@@ -2035,17 +2920,19 @@ td .form-indicator {
   grid-column: 1 / -1;
   padding: 24px;
   text-align: center;
-  background: $light-blue;
-  border: 1px solid $dark-blue;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 8px;
   color: $dark-blue;
 }
 
 .match-events-panel,
 .match-stats-panel {
-  background: $light-blue;
-  padding: 8px;
-  border: 1px solid $dark-blue;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: $surface;
+  padding: 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba($ink, 0.08), 0 2px 8px rgba($ink, 0.06);
   color: $dark-blue;
 
   h3 {
@@ -2081,6 +2968,113 @@ td .form-indicator {
 
 .match-events-panel.goals-only .event-row.event-other {
   display: none;
+}
+
+.lineup-toggle {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: default;
+
+  &:focus-visible {
+    outline: 3px solid $lightest-blue;
+    outline-offset: 2px;
+  }
+}
+
+// Match statistics: value | label | value, with a split bar under each row.
+.mstats-teams {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: $ink;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.mstats-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+
+  &--home {
+    background: $dark-blue;
+  }
+
+  &--away {
+    background: #7fb0cc;
+  }
+}
+
+.mstats {
+  margin: 0;
+}
+
+.mstats-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid $border;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.mstats-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: $ink-muted;
+  text-align: center;
+}
+
+.mstats-val {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+  color: $ink;
+  text-align: left;
+
+  &--away {
+    text-align: right;
+  }
+
+  &.is-leader {
+    font-weight: 700;
+  }
+}
+
+.mstats-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: $surface-alt;
+}
+
+.mstats-bar__home {
+  background: $dark-blue;
+}
+
+.mstats-bar__away {
+  margin-left: auto;
+  background: #7fb0cc;
 }
 
 .match-stats-table {
@@ -2152,7 +3146,7 @@ td .form-indicator {
   th,
   td {
     border-color: $dark-blue;
-    padding: 6px 8px;
+    padding: 3px 8px;
   }
 
   .lineup-title-row th {
@@ -2170,12 +3164,12 @@ td .form-indicator {
   }
 
   .lineup-player-row td {
-    background: $light-blue;
+    background: $surface;
     color: $dark-blue;
   }
 
   tbody tr.lineup-player-row:nth-child(even) td {
-    background-color: mix($lightest-blue, $light-blue, 35%);
+    background-color: $surface-alt;
   }
 
   .lineup-number-td {
@@ -2201,7 +3195,7 @@ td .form-indicator {
     font-weight: 700;
     text-align: center;
     padding: 2px 0;
-    background: $light-blue;
+    background: $surface-alt;
   }
 }
 
@@ -2224,7 +3218,7 @@ a.lineup-player-name {
 
 .lineup-sub-row {
   td {
-    background: $light-blue;
+    background: $surface;
   }
 }
 
@@ -2235,7 +3229,8 @@ a.lineup-player-name {
 }
 
 .lineup-avg-row {
-  td {
+  td,
+  td.lineup-xg-td {
     background: $blue;
     color: $lightest-blue;
   }
@@ -2243,7 +3238,7 @@ a.lineup-player-name {
 
 .lineup-meta-row {
   td {
-    background: $light-blue;
+    background: $surface-alt;
     color: $dark-blue;
     font-weight: 600;
   }
@@ -2267,9 +3262,9 @@ a.lineup-player-name {
 }
 
 .event-row {
-  background: $light-blue;
-  border: 1px solid $dark-blue;
-  border-radius: 2px;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 4px;
   padding: 8px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -2278,7 +3273,7 @@ a.lineup-player-name {
 }
 
 .match-events-grid .event-row:nth-child(even) {
-  background: mix($lightest-blue, $light-blue, 35%);
+  background: $surface-alt;
 }
 
 .event-side {
@@ -2316,8 +3311,10 @@ a.event-player-link {
 }
 
 .team-card {
-  background: $light-blue;
-  padding: 8px;
+  background: $surface;
+  padding: 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
 }
 
 .team-header {
@@ -2329,7 +3326,7 @@ a.event-player-link {
   margin-bottom: 16px;
   padding: 16px;
   border: 1px solid $dark-blue;
-  background-color: $blue;
+  @include striped($blue, 0.05);
   color: $lightest-blue;
 }
 
@@ -2385,7 +3382,7 @@ a.event-player-link {
 
 .stat .per-game {
   font-size: 14px;
-  color: $red;
+  color: $ink-muted;
 }
 
 .team-preview-summary {
@@ -2422,7 +3419,7 @@ a.event-player-link {
   }
 
   .team-form .preview-form {
-    background: $light-blue;
+    background: $surface;
   }
 
   .team-summary {
@@ -2446,8 +3443,9 @@ a.event-player-link {
   }
 
   .preview-form .form-indicator {
-    flex: 0 0 14px;
-    height: 26px;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 24px;
   }
 }
 
@@ -2460,11 +3458,10 @@ a.event-player-link {
 }
 
 .preview-form .form-indicator {
-  width: 14px;
-  height: 18px;
+  width: 18px;
+  height: 22px;
   margin: 0;
-  flex: 1 1 10px;
-  max-width: 18px;
+  flex: 0 0 18px;
 }
 
 .preview-stats-table {
@@ -2495,17 +3492,30 @@ a.event-player-link {
   }
 
   .player-stat-rate {
-    color: $red;
+    color: $ink;
     font-weight: 650;
   }
 
   .player-stat-trend {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
     min-width: 3.4em;
     padding: 2px 6px;
     border-radius: 4px;
     font-weight: 700;
     line-height: 1.3;
+
+    &.is-up::before {
+      content: "▲";
+      font-size: 0.75em;
+    }
+
+    &.is-down::before {
+      content: "▼";
+      font-size: 0.75em;
+    }
 
     &.is-better {
       background: $green;
@@ -2519,14 +3529,32 @@ a.event-player-link {
   }
 }
 
+.stats-legend {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: $ink-muted;
+}
+
 .elo-change.up,
 .elo-change-line.up {
-  color: $green;
+  color: $positive-text;
 }
 
 .elo-change.down,
 .elo-change-line.down {
   color: $red;
+}
+
+// The sign is already in the number; an arrow makes the direction obvious at a glance.
+.elo-change.up::before {
+  content: "▲ ";
+  font-size: 0.7em;
+}
+
+.elo-change.down::before {
+  content: "▼ ";
+  font-size: 0.7em;
 }
 
 .elo-change.flat,
@@ -2542,11 +3570,11 @@ a.event-player-link {
 }
 
 .match-header .elo-change-line.up {
-  color: lighten($green, 18%);
+  color: #7ee0a8;
 }
 
 .match-header .elo-change-line.down {
-  color: lighten($red, 18%);
+  color: #ff9aa3;
 }
 
 .match-header .elo-change-line.flat {
@@ -2566,11 +3594,11 @@ a.event-player-link {
   }
 
   .elo-change.up {
-    color: lighten($green, 18%);
+    color: #7ee0a8;
   }
 
   .elo-change.down {
-    color: lighten($red, 18%);
+    color: #ff9aa3;
   }
 
   .elo-change.flat {
@@ -2579,7 +3607,7 @@ a.event-player-link {
 }
 
 .last5 {
-  background: $light-blue;
+  background: $surface;
   margin-top: 16px;
 }
 
@@ -2594,24 +3622,16 @@ a.event-player-link {
 }
 
 .match-detail {
-  background: $light-blue;
+  background: $surface;
   border-radius: 4px;
   padding: 0.5rem 0.75rem;
   margin-bottom: 0.5rem;
-  border: 1px solid $dark-blue;
+  border: 1px solid $border;
   margin-top: 16px;
 }
 
 .match-detail-list .match-detail:nth-child(even) {
-  background: lighten($light-blue, 10%);
-}
-
-.team-card-away .match-detail {
-  background: lighten($light-blue, 10%);
-}
-
-.team-card-away .match-detail-list .match-detail:nth-child(even) {
-  background: $light-blue;
+  background: $surface-alt;
 }
 
 .match-opponent {
@@ -2657,7 +3677,7 @@ a.event-player-link {
 }
 
 .match-date {
-  color: $red;
+  color: $ink-muted;
   font-size: 0.9rem;
 }
 
@@ -2694,8 +3714,9 @@ a.event-player-link {
   border-radius: 999px;
   background: $brand-green;
   color: $lightest-blue;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-align: center;
   text-transform: uppercase;
 
@@ -2730,9 +3751,9 @@ tr td.match-list-center-td + td.match-list-center-td {
 
 .match-list-xg {
   display: block;
-  font-size: 1em;
+  font-size: 14px;
   font-weight: normal;
-  color: $blue;
+  color: $ink-muted;
 }
 
 .match-list-team-logo {
@@ -2774,7 +3795,9 @@ tr td.match-list-center-td + td.match-list-center-td {
   border: none;
   font-weight: bold;
   cursor: pointer;
-  height: 24px;
+  height: 30px;
+  padding: 0 8px;
+  box-sizing: border-box;
   appearance: none;
   -webkit-appearance: none;
 
@@ -2962,6 +3985,11 @@ $rating-box-height: 24px;
 
 .input-change-arrow {
   background-color: $blue;
+  border-color: $blue;
+  min-height: 30px;
+  height: 30px;
+  min-width: 36px;
+  padding: 0 10px;
 
   &.right {
     border-top-left-radius: 0px;
@@ -3065,6 +4093,11 @@ $rating-box-height: 24px;
       font-size: 20px;
     }
 
+    .rect-title h1,
+    .rect-title h2 {
+      font-size: 22px;
+    }
+
     .more-link {
       grid-column: 2 / 3;
       justify-self: end;
@@ -3114,23 +4147,43 @@ $rating-box-height: 24px;
 
   }
 
-  #rectangle5 .team-page-header > div:nth-child(n) {
+  #rectangle5 .team-page-header > div:nth-child(n),
+  .team-page-header > .league:nth-child(n) {
     width: 100%;
+  }
+
+  .team-page-header > .league {
+    display: flex;
   }
 
   .team-page-header--team {
     padding-inline: 16px;
   }
 
-  // The two cards stack at full width.
+  // The chips and the form card stack at full width.
   .team-page-header--team > .team-form:nth-child(n),
-  .team-page-header--team > .team-info:nth-child(n) {
+  .team-page-header--team > .team-competitions:nth-child(n) {
     width: 100%;
   }
 
   .team-page-header--team .stat {
-    height: 98px;
-    padding-block: 6px;
+    padding-block: 8px;
+  }
+
+  .team-page-header--team > .team:nth-child(n) {
+    width: auto;
+  }
+
+  .team-page-header--team > .team-details:nth-child(n) {
+    width: auto;
+  }
+
+  .team-title {
+    font-size: 24px;
+  }
+
+  .comp-chip {
+    min-height: 44px;
   }
 
   .team-page-header--team .team-form {
@@ -3162,8 +4215,15 @@ $rating-box-height: 24px;
   }
 
   .input-change-arrow {
-    padding: 4px;
-    font-size: 12px;
+    padding: 0 8px;
+    font-size: 14px;
+    min-height: 32px;
+    height: 32px;
+    min-width: 36px;
+  }
+
+  .gf-input {
+    height: 32px;
   }
 
   .knockout-bracket {
@@ -3234,7 +4294,9 @@ $rating-box-height: 24px;
   }
 
   .form-indicator {
-    width: 17%;
+    width: 15px;
+    height: 20px;
+    margin-right: 1px;
   }
 
   .rectangle,
@@ -3263,15 +4325,24 @@ $rating-box-height: 24px;
   .match-list-date {
     width: 1%;
     padding: 2px;
-    font-size: 0.75em;
+    font-size: 12px;
+  }
+
+  .match-list-day {
+    font-size: 12px;
+    white-space: normal;
   }
 
   .match-list-status {
     min-width: 0;
-    padding: 0.1rem 0.25rem;
-    font-size: 0.6rem;
+    padding: 2px 4px;
+    font-size: 11px;
     letter-spacing: 0.02em;
-    margin-top: 0.15rem;
+    margin-top: 0;
+  }
+
+  .match-list-kickoff .cell-link {
+    font-size: 16px;
   }
 
   .match-list-center-td {
@@ -3287,7 +4358,7 @@ $rating-box-height: 24px;
   }
 
   .match-list-xg {
-    font-size: 0.8em;
+    font-size: 12px;
   }
 
   .match-list-team-logo,
@@ -3302,6 +4373,12 @@ $rating-box-height: 24px;
 
   .match-list-team-name-td {
     padding: 4px;
+
+    // Long one-word names (e.g. "Wolverhampton") may break so the table fits the screen.
+    .cell-link {
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
   }
 
   .stat {
@@ -3313,8 +4390,93 @@ $rating-box-height: 24px;
     gap: 8px;
   }
 
+  // Phones: what happened first (events, stats), then the pitch, then the full lineups.
   .match-center-layout {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  // Compact date/round controls so the match list header doesn't widen the table.
+  .match-list-controls {
+    gap: 0;
+  }
+
+  #match-list .main-table-header th {
+    font-size: 14px;
+    padding: 4px;
+  }
+
+  #matchDate {
+    width: 106px;
+    font-size: 13px;
+    padding: 0 2px;
+  }
+
+  #round-filter {
+    max-width: 150px;
+    font-size: 14px;
+  }
+
+  .input-change-arrow {
+    min-width: 30px;
+    padding: 0 4px;
+  }
+
+  .match-center-column {
+    display: contents;
+  }
+
+  .match-events-panel {
+    order: 1;
+  }
+
+  .match-stats-panel {
+    order: 2;
+  }
+
+  .match-pitch-panel {
+    order: 3;
+  }
+
+  .lineup-home {
+    order: 4;
+  }
+
+  .lineup-away {
+    order: 5;
+  }
+
+  .lineup-toggle {
+    cursor: pointer;
+    min-height: 36px;
+
+    &::after {
+      content: "▾ Show";
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+
+  .lineup-panel.is-open .lineup-toggle::after {
+    content: "▴ Hide";
+  }
+
+  .lineup-panel:not(.is-open) {
+    tbody,
+    .lineup-stat-header-row,
+    .lineup-section-row {
+      display: none;
+    }
+  }
+
+  .lineup-col-opt {
+    display: none;
+  }
+
+  .score {
+    font-size: 40px;
   }
 }
 
@@ -3327,5 +4489,50 @@ $rating-box-height: 24px;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+// Phones: the section title gets its own row, buttons go underneath,
+// so neither the title nor the "Leagues" button gets squeezed off the card.
+@media (max-width: 600px) {
+  .rectangle,
+  #left,
+  #right {
+    // Cards have no side padding on phones (tables run edge to edge); the header row does.
+    .rect-header {
+      grid-template-columns: auto auto 1fr auto;
+      row-gap: 8px;
+      padding-inline: 8px;
+    }
+
+    .rect-title {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+
+    .rect-expand {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .rect-header > .wiki-info,
+    .player-stats-header > .wiki-info {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .player-stats-header > .active-view-bar--inline {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .rect-expand-league-list {
+      grid-column: 4;
+      grid-row: 2;
+    }
+
+    .rect-league-list {
+      grid-row: 3;
+    }
   }
 }

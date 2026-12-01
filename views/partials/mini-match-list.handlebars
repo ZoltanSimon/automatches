@@ -1,18 +1,18 @@
-<table class="gf-table" id="match-list">
+<table class="gf-table mini-match-list" id="match-list">
     <thead>
         <tr class="main-table-header">
             <th colspan="9">Matches</th>
             <th class="player-pos-header" title="Position">Pos</th>
-            <th>
+            <th title="Minutes played">
                 {{> stat-icon name="minutes"}}
             </th>
-            <th>
+            <th title="Goals">
                 {{> stat-icon name="goals"}}
             </th>
-            <th>
+            <th title="Assists">
                 {{> stat-icon name="assists"}}
             </th>
-            <th>
+            <th title="Rating">
                 {{> stat-icon name="rating"}}
             </th>
         </tr>
@@ -21,41 +21,38 @@
         {{#each matches}}
         <tr data-round="{{this.league.round}}">
             <td class="match-list-league-logo-td">
-                <a href="{{leagueUrl this.league.id}}"><img width=40 class="match-list-comp-logo" src="/images/competitions/{{this.league.id}}.png" /></a>
+                <a class="cell-link" href="{{leagueUrl this.league.id}}" title="{{this.league.name}}"><img width="32" height="32" class="match-list-comp-logo"
+                    src="/images/competitions/{{this.league.id}}.png" alt="{{this.league.name}}" loading="lazy" decoding="async" /></a>
             </td>
-            <td class="match-list-date" onclick="window.location.href='{{matchUrl this}}'">
-                {{formatDateOnly fixture.date}}
+            <td class="match-list-date">
+                <a class="cell-link" href="{{matchUrl this}}" tabindex="-1" aria-hidden="true"><span class="match-list-day">{{formatMatchDay fixture.date}}</span></a>
             </td>
-            <td class="match-list-team-name-td" style="border-right: 0; padding-right: 0px;" id="{{teams.home.id}}"
-                onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
-                {{teams.home.name}}
+            <td class="match-list-team-name-td left" id="{{teams.home.id}}">
+                <a class="cell-link" href="{{teamUrl teams.home.id teams.home.name}}">{{teams.home.name}}</a>
             </td>
-
-            <td class="match-list-logo-td" style="border-left: 0;"
-                onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
-                <img class="match-list-team-logo" src="/images/logos/{{teams.home.id}}.png" alt="{{teams.home.name}}" title="{{teams.home.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
+            <td class="match-list-logo-td left">
+                <a class="cell-link" href="{{teamUrl teams.home.id teams.home.name}}" tabindex="-1" aria-hidden="true">
+                    <img class="match-list-team-logo" src="/images/logos/{{teams.home.id}}.png" alt="" width="36" height="36"
+                        loading="lazy" decoding="async" onerror="this.onerror=null; this.src='/images/logos/0.png';">
+                </a>
             </td>
-
-            <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-                {{goals.home}}
+            <td class="match-list-center-td">
+                <a class="cell-link" href="{{matchUrl this}}" tabindex="-1" aria-hidden="true">{{goals.home}}</a>
             </td>
-
-            <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-                -
+            <td class="match-list-center-td match-list-dash">
+                <a class="cell-link" href="{{matchUrl this}}" aria-label="{{teams.home.name}} {{goals.home}}, {{teams.away.name}} {{goals.away}}">-</a>
             </td>
-
-            <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-                {{goals.away}}
+            <td class="match-list-center-td">
+                <a class="cell-link" href="{{matchUrl this}}" tabindex="-1" aria-hidden="true">{{goals.away}}</a>
             </td>
-
-            <td class="match-list-logo-td right"
-                onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
-                <img class="match-list-team-logo" src="/images/logos/{{teams.away.id}}.png" alt="{{teams.away.name}}" title="{{teams.away.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
+            <td class="match-list-logo-td right">
+                <a class="cell-link" href="{{teamUrl teams.away.id teams.away.name}}" tabindex="-1" aria-hidden="true">
+                    <img class="match-list-team-logo" src="/images/logos/{{teams.away.id}}.png" alt="" width="36" height="36"
+                        loading="lazy" decoding="async" onerror="this.onerror=null; this.src='/images/logos/0.png';">
+                </a>
             </td>
-
-            <td class="match-list-team-name-td" style="text-align:left; border-left: 0; padding-left: 0px;"
-                id="{{teams.away.id}}" onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
-                {{teams.away.name}}
+            <td class="match-list-team-name-td right" id="{{teams.away.id}}">
+                <a class="cell-link" href="{{teamUrl teams.away.id teams.away.name}}">{{teams.away.name}}</a>
             </td>
             <td class="center-td player-pos-cell" title="{{formatPlayerPosition this.matchPosition}}">
                 {{#with (abbreviatePlayerPosition this.matchPosition) as |position|}}{{#if position}}{{position}}{{else}}-{{/if}}{{/with}}
@@ -70,6 +67,3 @@
         {{/each}}
     </tbody>
 </table>
-
-<script>
-</script>

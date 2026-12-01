@@ -1,41 +1,28 @@
 <div class="small-container">
-  <div class="rectangle" >
-  <div class="content"><h1>About Generation Football</h1>
-    <p>At Generation Football, we're passionate about the beautiful game and
-      committed to delivering in-depth analysis and insights into football
-      matches around the world. Our platform is designed to provide football
-      fans with detailed match statistics, player data, and performance metrics,
-      making it easier for enthusiasts to stay informed and engage with the
-      sport they love.
-    </p>
-    <p>Whether you're following your favorite team or diving deep into match
-      analytics, Generation Football offers a unique experience by leveraging
-      real-time data and intuitive visualizations. With a focus on simplicity
-      and accuracy, our goal is to bring football analysis to the forefront,
-      allowing you to explore matches beyond the final score. From match
-      previews and reviews to starting lineups and tactical breakdowns, we aim
-      to enhance how fans experience football. We're constantly evolving to
-      bring you more comprehensive insights and tools that help you stay ahead
-      of the game.</p>
-    <p>We offer tools such as our
-      <a href="/starting-11">Starting 11 Builder</a>
-      to help you share your thoughts and ideas quickly on social media.</p>
-    <h2>Support Generation Football</h2>
-    <p>If you enjoy the site and would like to help keep it running, you can support us with a donation.</p>
-    {{> donate-button}}
-    <h2>Connect With Us</h2>
-    <p>Stay connected with us on social media or reach out via email. We’d love
-      to hear from you!</p>
+  <div class="rectangle">
+    <div class="content prose">
+      <h1>About Generation Football</h1>
+      <p class="prose-lead">Results, xG, Elo and player ratings for {{headerLeagues.length}} leagues and cups, updated daily.</p>
+      <p>Generation Football adds a layer of numbers on top of the usual scores and tables:
+        <a href="/wiki/expected-points">expected points (xPts)</a>, <a href="/wiki/elo-ratings">Elo ratings</a>
+        for clubs and national teams, and <a href="/wiki/average-team-rating">player and team ratings</a>.
+        The <a href="/wiki">GF Wiki</a> explains how each one is worked out.</p>
+      <p>Match data comes from API-Football, with expected goals and player match stats from FotMob.</p>
+      <p>The <a href="/starting-11">Starting 11 Builder</a> lets you draw up a lineup and download it as an image to share.</p>
 
-    <p>Instagram:
-      <a href="https://www.instagram.com/generfootball/">LINK</a></p>
-    <p>Twitter: <a href="https://x.com/generfootball">LINK</a></p>
-    <p>Email: generationfootball1[at]gmail.com (real email coming soon)</p>
-    <p>Facebook:
-      <a href="https://www.facebook.com/GenerationFootball1">LINK</a></p>
-    <h3>
-      Generation Football—where football lives and breathes data.</h3>
-      <a href="/privacy-policy">Privacy Policy</a></p>
-  </div>
+      <h2>Support Generation Football</h2>
+      <p>If you enjoy the site and would like to help keep it running, you can support it with a donation.</p>
+      <div class="about-donate">{{> donate-button}}</div>
+
+      <h2>Contact</h2>
+      <ul class="about-links">
+        <li>Instagram: <a href="https://www.instagram.com/generfootball/">@generfootball</a></li>
+        <li>X (Twitter): <a href="https://x.com/generfootball">@generfootball</a></li>
+        <li>Facebook: <a href="https://www.facebook.com/GenerationFootball1">GenerationFootball1</a></li>
+        <li>Email: generationfootball1 [at] gmail.com</li>
+      </ul>
+
+      <p class="about-footer"><a href="/privacy-policy">Privacy Policy</a></p>
+    </div>
   </div>
 </div>

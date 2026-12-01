@@ -487,7 +487,7 @@ export async function readPlayersFromFiles() {
   }
 }
 
-export function buildTeamList(data) {
+export function buildTeamList(data, { excludeFriendlies = false } = {}) {
   let teams = [];
   try {
     data.forEach((rawMatch) => {
@@ -525,7 +525,7 @@ export function buildTeamList(data) {
       }
     });
 
-    teams.forEach((team) => team.calculateStats());
+    teams.forEach((team) => team.calculateStats({ excludeFriendlies }));
     return teams;
   } catch (error) {
     console.error("Failed to fetch and build team list:", error);

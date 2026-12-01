@@ -1032,6 +1032,36 @@ export function getPlayerDetails(registry, playerID, leagueFilter = []) {
   return { player: playerObj, matches };
 }
 
+// Apps, goals, assists and average rating per competition, most played first.
+function playerCompetitionBreakdown(registry, playerID) {
+  const byLeague = new Map();
+  for (const appearance of getPlayerIndex(registry).appearancesByPlayer.get(Number(playerID)) ?? []) {
+    const { league } = appearance.match;
+    if (!byLeague.has(league.id)) {
+      byLeague.set(league.id, { id: league.id, name: league.name, appearances: [] });
+    }
+    byLeague.get(league.id).appearances.push(appearance);
+  }
+
+  return [...byLeague.values()]
+    .map(({ id, name, appearances }) => {
+      const stats = new Player({ id: playerID });
+      for (const { playerEntry, match } of appearances) {
+        stats.getPlayerStats(playerEntry, match.league);
+      }
+      return {
+        id,
+        name,
+        played: stats.apps,
+        goals: stats.goals,
+        assists: stats.assists,
+        avgRating: stats.ratedApps > 0 ? Number((stats.rating / stats.ratedApps).toFixed(2)) : null,
+      };
+    })
+    .filter((competition) => competition.played > 0)
+    .sort((a, b) => b.played - a.played);
+}
+
 export function getPlayerPageData(registry, playerID, leagueQuery) {
   const allDetails = getPlayerDetails(registry, playerID, []);
   if (!allDetails) {
@@ -1053,6 +1083,7 @@ export function getPlayerPageData(registry, playerID, leagueQuery) {
   return {
     details,
     leagues: allDetails.player.competitionList || [],
+    leagueBreakdown: playerCompetitionBreakdown(registry, playerID),
     selectedLeague,
   };
 }

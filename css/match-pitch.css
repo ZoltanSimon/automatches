@@ -6,13 +6,13 @@
 .s11-board {
   --line: 0.2857cqw;
   --kit-1: #1d3557;
-  --kit-2: #E63946;
+  --kit-2: #C8202F;
   --kit-text: #fff;
   position: relative;
   width: 100%;
   aspect-ratio: 700/880;
   container-type: inline-size;
-  background: #457B9D;
+  background: #3B6A87;
   font-family: "Source Sans 3", Arial, sans-serif;
   overflow: hidden;
   user-select: none;
@@ -364,7 +364,7 @@
   aspect-ratio: 880/700;
   container-type: inline-size;
   overflow: hidden;
-  background: #457B9D;
+  background: #3B6A87;
   font-family: "Source Sans 3", Arial, sans-serif;
 }
 .match-pitch *,
@@ -444,12 +444,12 @@ a.match-pitch-player:focus-visible {
 }
 
 .match-pitch-rating[data-tone=rating-dark-green] {
-  background: #1b6a45;
+  background: rgb(18.6, 73.2, 48);
   color: #fff;
 }
 
 .match-pitch-rating[data-tone=rating-green] {
-  background: #279b65;
+  background: #1F7A50;
   color: #fff;
 }
 
@@ -460,11 +460,11 @@ a.match-pitch-player:focus-visible {
 
 .match-pitch-rating[data-tone=rating-orange] {
   background: #ff9800;
-  color: #fff;
+  color: #101d30;
 }
 
 .match-pitch-rating[data-tone=rating-red] {
-  background: #f44336;
+  background: #C8202F;
   color: #fff;
 }
 
@@ -487,7 +487,7 @@ a.match-pitch-player:focus-visible {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 .match-pitch-goal.is-own-goal {
-  box-shadow: 0 0 0 0.2cqw #E63946, 0 1px 2px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 0.2cqw #C8202F, 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .match-pitch-card {
@@ -594,7 +594,7 @@ a.match-pitch-player:focus-visible {
 }
 .player-pitch-table__badge.is-main {
   border-color: #fff;
-  background: #E63946;
+  background: #C8202F;
   box-shadow: 0 0 0 1px #1d3557;
 }
 
@@ -621,7 +621,7 @@ a.match-pitch-player:focus-visible {
 .player-pitch-dot.is-main {
   z-index: 1;
   border-color: #fff;
-  background: #E63946;
+  background: #C8202F;
   opacity: 1;
 }
 

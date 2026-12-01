@@ -1,21 +1,24 @@
 <div class="rect-header{{#if headerClass}} {{headerClass}}{{/if}}">
   <div class="rect-title">
     {{#if (eq level 1)}}<h1>{{else}}<h2>{{/if}}
+      {{#if link}}<a href="{{link}}">{{/if}}
       {{#if titleLogoId}}
-        <img class="rect-title-logo" src="/images/competitions/{{titleLogoId}}.png" alt="{{#if titleLogoAlt}}{{titleLogoAlt}}{{else}}{{title}}{{/if}}" />
+        <img class="rect-title-logo" src="/images/competitions/{{titleLogoId}}.png" alt="" width="30" height="30" />
       {{/if}}
       {{title}}
+      {{#if link}}</a>{{/if}}
     {{#if (eq level 1)}}</h1>{{else}}</h2>{{/if}}
   </div>
   {{#unless hideExpand}}
   <div class="rect-expand">
     {{#if link}}
-      <a href="{{link}}" class="more-link more-button">More ►</a>
+      <a href="{{link}}" class="more-link more-button">{{#if moreLabel}}{{moreLabel}}{{else}}See all{{/if}} ►</a>
     {{ else }}
-      <div class="more-link more-button">
-        <img src="/images/filter-svgrepo-com.svg" alt="Filters" class="filter-icon">
-        <span class="toggle-icon">▼</span>
-      </div>
+      <button type="button" class="more-link more-button more-button--secondary" aria-label="Show statistics filters">
+        <img src="/images/filter-svgrepo-com.svg" alt="" class="filter-icon">
+        <span>Stats</span>
+        <span class="toggle-icon" aria-hidden="true">▾</span>
+      </button>
     {{/if}}
   </div>
   {{/unless}}
@@ -29,11 +32,11 @@
   <div class="rect-league-list" id="league-list-league">
     {{#each leagues}}
     <button type="button" id="img-{{this.id}}" title="{{this.name}}" class="league-option {{../leaguepar}}-league-to-select{{#if (includesID ../selectedLeagues this.id)}} selected-league{{/if}}">
-      <img width="30" src="/images/competitions/{{this.id}}.png" alt="{{this.name}}" />
+      <img width="30" height="30" loading="lazy" src="/images/competitions/{{this.id}}.png" alt="" />
       <span>{{this.name}}</span>
     </button>
     {{/each}}
   </div>
-  <div class="rect-expand-league-list"><a href="#" class="more-link more-button">Leagues</a></div>
+  <div class="rect-expand-league-list"><a href="#" role="button" class="more-link more-button more-button--secondary">Leagues</a></div>
   {{/if}}
 </div>

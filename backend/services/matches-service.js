@@ -652,5 +652,63 @@ export function buildMatchStatistics(currentMatch) {
     });
   }
 
-  return rows;
+  return rows.map(withComparison);
+}
+
+// Clearer labels than the raw API-Football stat names.
+const MATCH_STAT_LABELS = {
+  "Shots on Goal": "Shots on target",
+  "Shots off Goal": "Shots off target",
+  "Total Shots": "Total shots",
+  "Blocked Shots": "Blocked shots",
+  "Shots insidebox": "Shots inside box",
+  "Shots outsidebox": "Shots outside box",
+  "Corner Kicks": "Corners",
+  "Ball Possession": "Possession",
+  "Yellow Cards": "Yellow cards",
+  "Red Cards": "Red cards",
+  "Goalkeeper Saves": "Saves",
+  "Total passes": "Passes",
+  "Passes accurate": "Accurate passes",
+  "Passes %": "Pass accuracy",
+  "Expected Goals": "Expected goals (xG)",
+  "Goals Prevented": "Goals prevented",
+};
+
+// Stats that can't be counted: a missing value there means "unknown", not zero.
+const NON_COUNT_STATS = new Set(["Expected Goals", "Goals Prevented", "xPoints"]);
+
+function statNumber(value) {
+  const parsed = Number.parseFloat(String(value).replace("%", ""));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+// Adds the display label, fills API "null" counts with 0, and works out the bar split
+// (homeShare/awayShare, in %) and which side has the higher number.
+function withComparison(row) {
+  const isCount = !NON_COUNT_STATS.has(row.type);
+  const homeValue = isCount && row.homeValue === "-" ? 0 : row.homeValue;
+  const awayValue = isCount && row.awayValue === "-" ? 0 : row.awayValue;
+  const home = statNumber(homeValue);
+  const away = statNumber(awayValue);
+
+  let homeShare = null;
+  let awayShare = null;
+  let leader = null;
+  if (home !== null && away !== null && home >= 0 && away >= 0 && home + away > 0) {
+    homeShare = Math.round((home / (home + away)) * 100);
+    awayShare = 100 - homeShare;
+    leader = home > away ? "home" : away > home ? "away" : null;
+  }
+
+  return {
+    ...row,
+    type: MATCH_STAT_LABELS[row.type] ?? row.type,
+    homeValue,
+    awayValue,
+    hasBar: homeShare !== null,
+    homeShare,
+    awayShare,
+    leader,
+  };
 }

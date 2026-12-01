@@ -1,6 +1,10 @@
 <script type="module" src="/controllers/home.js"></script>
 
-<h1 class="visually-hidden">Football stats: today&rsquo;s matches, league tables, top players and teams</h1>
+<div class="home-intro">
+  <h1 class="home-intro__title">Football stats beyond the score</h1>
+  <p class="home-intro__text">Results, xG, Elo and player ratings for {{headerLeagues.length}} leagues and cups.
+    <a href="/wiki">How our numbers work &rarr;</a></p>
+</div>
 
 <div class="container home-page-layout home-page-layout-pending">
 
@@ -14,54 +18,38 @@
   </div>
 
   <div class="rectangle" id="rectangle1">
-    {{> rect-header title="Top Players" link="/top-players" leagues=leagues selectedLeagues=selectedPLeagues
-    leaguepar="pleague" wikiInfo="Header icons are explained on the" }}
+    {{> rect-header title="Top Players" link="/top-players" moreLabel="All players" leagues=leagues selectedLeagues=selectedPLeagues
+    leaguepar="pleague" wikiInfo="Top players in the selected leagues, ranked by goals, assists, non-penalty goals and ratings. Header icons are explained on the" }}
     <div id="player-list" class="table-container">
       {{> player-list-table big=false}}
     </div>
-    <span style="grid-column: 1/4; padding-left: 4px; padding-right: 4px">Top players across the selected leagues,
-      ranked by goals, assists, ratings and non-penalty goals to highlight consistent attacking impact rather than
-      isolated performances. Filter players by league by pressing the League button and extending the list of available
-      leagues. <br />Visit the <a href="/top-players">Players page</a> for advanced filters and detailed per-match
-      statistics.</span>
+    {{> rating-legend}}
   </div>
 
   <div class="rectangle" id="rectangle2">
-    {{> rect-header title="Top Teams" link="/top-teams" leaguepar="tleague" leagues=leagues
-    selectedLeagues=selectedTLeagues }}
+    {{> rect-header title="Top Teams" link="/top-teams" moreLabel="All teams" leaguepar="tleague" leagues=leagues
+    selectedLeagues=selectedTLeagues wikiInfo="Ranked by recent form, with club Elo (last five seasons) as the tie-breaker. Elo is explained on the" wikiArticle="elo-ratings" }}
     <div id="top-team-list" class="table-container">
       {{> team-list-table big=false}}
     </div>
-    <span style="grid-column: 1/4; padding-left: 4px; padding-right: 4px">Top teams from the seven major European
-      leagues, ranked by recent form, with <a href="/wiki/elo-ratings">club Elo</a> (last five seasons) used as a tie-breaker. Filter displayed teams by league by pressing the League button and extending the list of available leagues.
-      <br />Visit the <a href="/top-teams">Top Teams page</a> for deeper team statistics or click a team to view the full
-      squad.</span>
+    <p class="rect-note">Form, last five matches: <span class="form-key">W</span> win, <span class="form-key D">D</span> draw, <span class="form-key L">L</span> loss.</p>
   </div>
 
   <div class="rectangle" id="rectangle4">
     {{> rect-header title=(concat standingsTitle " - Standings") titleLogoId=selectedSLeague titleLogoAlt=standingsTitle
-    link=standingsLink leagues=leagues selectedLeagues=selectedSLeague
-    leaguepar="sleague" }}
+    link=standingsLink moreLabel="Full table" leagues=leagues selectedLeagues=selectedSLeague
+    leaguepar="sleague" wikiInfo="xPts: the points a team deserved from its chances (xG), not the final score. Explained on the" wikiArticle="expected-points" }}
     <div id="standings" class="table-container">
       {{> standings }}
     </div>
-
-    <span style="grid-column: 1/4; padding-left: 4px; padding-right: 4px">Current Premier League standings,
-      showing points, goal difference and recent form to help track qualification and elimination positions. Click on <a
-        href="{{standingsLink}}">MORE</a> for full league details, fixtures and historical performance. <br /><a
-        href="/wiki/expected-points">Expected Points (xPts)</a> estimate how many points a team deserved from a match based on
-      performance rather than the final score.
-      Read more on the <a href="/wiki/expected-points">GF Wiki</a>.</span>
   </div>
 
   <div class="rectangle" id="rectangle6">
-    {{> rect-header title="Latest Transfers" link="/transfers" leagues=leagues selectedLeagues=selectedLeagues
+    {{> rect-header title="Latest Transfers" link="/transfers" moreLabel="All transfers" leagues=leagues selectedLeagues=selectedLeagues
     leaguepar="league"}}
     <div id="player-transfers" class="table-container">
       {{> player-transfer latestTransfers=latestTransfers}}
     </div>
-    <span style="grid-column: 1/4; padding-left: 4px; padding-right: 4px">The 10 most recently recorded player
-      transfers, showing the club a player left, the club they joined, the transfer date and the reported fee.</span>
   </div>
 
 

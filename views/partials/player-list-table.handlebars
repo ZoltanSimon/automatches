@@ -1,7 +1,7 @@
 {{#if big}}
 <div id="active-view-bar" class="active-view-bar" hidden></div>
 {{/if}}
-<table class="gf-table" id="player-list-table">
+<table class="gf-table{{#unless big}} player-list-compact{{/unless}}" id="player-list-table">
   <thead>
     <tr class="main-table-header">
       <th colspan="2" class="list-header" title="Player">Player</th>
@@ -19,7 +19,7 @@
         <span class="sort-indicator"></span>
       </th>
       {{/if}}
-      <th width="50" class="list-header player-country" title="Team">Team</th>
+      <th width="50" class="list-header player-country player-team-header" title="Team"><span class="player-team-label">Team</span></th>
       <th class="list-header sortable" data-stat="apps" title="Appearances">
         {{> stat-icon name="apps"}}
         <span class="sort-indicator"></span>
@@ -185,17 +185,17 @@ Shots
     {{#if (lt @index 499)}}
     <tr {{#if (gt @index 99)}}style="display:none;" {{/if}}>
       <td id={{this.id}} style="text-align:center;padding:0; border-right: none;">
-        <a href="{{playerUrl this.id this.name}}">
-          <img class="player-picture" src="/images/player-pictures/{{this.id}}.png" alt="{{this.name}}"
+        <a href="{{playerUrl this.id this.name}}" tabindex="-1" aria-hidden="true">
+          <img class="player-picture" src="/images/player-pictures/{{this.id}}.png" alt="" width="60" height="60" loading="lazy" decoding="async"
             onerror="this.onerror=null; this.src='/images/player-pictures/default-player.png';" />
         </a>
       </td>
       <td class="sec-stats">
-        <div class="player-name"><a href="{{playerUrl this.id this.name}}">{{this.name}}</a></div>
+        <div class="player-name"><a class="cell-link" href="{{playerUrl this.id this.name}}">{{this.name}}</a></div>
       </td>
       <td id={{this.nation}} class="stat-td player-country" data-stat="nation" title="{{this.nationName}}">
         {{#if this.nation}}
-        <img class="logo-picture" src="/images/logos/{{this.nation}}.png" alt="{{this.nationName}}" title="{{this.nationName}}" />
+        <img class="logo-picture" src="/images/logos/{{this.nation}}.png" alt="{{this.nationName}}" title="{{this.nationName}}" width="36" height="36" loading="lazy" decoding="async" />
         {{/if}}
       </td>
       <td class="stat-td player-pos-cell" data-stat="position" title="{{this.positionName}}">{{this.displayPosition}}</td>
@@ -203,8 +203,8 @@ Shots
       <td class="stat-td player-pos-cell" data-stat="secondaryPosition" title="{{this.secondaryPositionName}}">{{this.displaySecondaryPosition}}</td>
       {{/if}}
       <td class="stat-td player-club" id={{this.club}}>
-        <a href="{{teamUrl this.club this.clubName}}"><img class="logo-picture" src="/images/logos/{{this.club}}.png"
-            alt="{{this.clubName}}" title="{{this.clubName}}" /></a>
+        <a class="cell-link" href="{{teamUrl this.club this.clubName}}"><img class="logo-picture" src="/images/logos/{{this.club}}.png"
+            alt="{{this.clubName}}" title="{{this.clubName}}" width="36" height="36" loading="lazy" decoding="async" /></a>
       </td>
       <td class="stat-td" data-stat="apps">{{this.apps}}</td>
       <td class="stat-td" data-stat="goals">{{this.goals}}</td>
@@ -253,6 +253,9 @@ Shots
   </tbody>
 
 </table>
+{{#unless big}}
+<button type="button" class="cols-toggle" aria-pressed="false" data-label-on="Show fewer columns" data-label-off="Show all columns">Show all columns</button>
+{{/unless}}
 
 <script>
   let allPlayers = [];

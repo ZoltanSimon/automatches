@@ -6,7 +6,7 @@
         </div>
         <div>
             <div class="h2h-count-row">
-                <span class="h2h-count h2h-home" title="Wins">{{wins}}</span>
+                <span class="h2h-count h2h-win" title="Wins">{{wins}}</span>
                 <span class="h2h-count h2h-draw" title="Draws">{{draws}}</span>
                 <span class="h2h-count h2h-away" title="Losses">{{losses}}</span>
             </div>
@@ -24,7 +24,7 @@
     {{#if played}}
     <div class="h2h-bar" role="img"
         aria-label="Wins {{percentage wins played}}%, draws {{percentage draws played}}%, losses {{percentage losses played}}%">
-        {{#if wins}}<span class="h2h-home" style="width: {{percentage wins played}}%">{{percentage wins played}}%</span>{{/if}}
+        {{#if wins}}<span class="h2h-win" style="width: {{percentage wins played}}%">{{percentage wins played}}%</span>{{/if}}
         {{#if draws}}<span class="h2h-draw" style="width: {{percentage draws played}}%">{{percentage draws played}}%</span>{{/if}}
         {{#if losses}}<span class="h2h-away" style="width: {{percentage losses played}}%">{{percentage losses played}}%</span>{{/if}}
     </div>

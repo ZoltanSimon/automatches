@@ -1,7 +1,7 @@
 <div class="team-form{{#if stat}} stat{{/if}}">
     <div class="preview-form" title="Last 5 matches">
         {{#each formArray as |form|}}
-        <span class="form-indicator {{form}}"></span>
+        <span class="form-indicator {{form}}">{{form}}</span>
         {{/each}}
     </div>
     {{#if lastPlayedDate}}<span>Last played {{daysAgo lastPlayedDate}}</span>{{/if}}

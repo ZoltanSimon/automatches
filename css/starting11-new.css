@@ -6,17 +6,16 @@
 .s11-board {
   --line: 0.2857cqw;
   --kit-1: #1d3557;
-  --kit-2: #E63946;
+  --kit-2: #C8202F;
   --kit-text: #fff;
   position: relative;
   width: 100%;
   aspect-ratio: 700/880;
   container-type: inline-size;
-  background: #457B9D;
+  background: #3B6A87;
   font-family: "Source Sans 3", Arial, sans-serif;
   overflow: hidden;
-  -moz-user-select: none;
-       user-select: none;
+  user-select: none;
   -webkit-user-select: none;
 }
 .s11-board *,
@@ -433,13 +432,10 @@
   box-sizing: border-box;
 }
 .s11-input:focus {
-  outline: none;
-  border-color: #E63946;
-  box-shadow: 0 0 0 2px rgba(230, 57, 70, 0.15);
+  border-color: #3B6A87;
 }
 .s11-input[type=number] {
-  -webkit-appearance: textfield;
-          appearance: textfield;
+  appearance: textfield;
   -moz-appearance: textfield;
 }
 .s11-input[type=number]::-webkit-inner-spin-button, .s11-input[type=number]::-webkit-outer-spin-button {
@@ -464,7 +460,7 @@
 }
 .s11-check input {
   margin: 0;
-  accent-color: #E63946;
+  accent-color: #1d3557;
 }
 
 /* Radio groups rendered as a row of toggle buttons. */
@@ -509,14 +505,14 @@
   background: #f1faee;
 }
 .s11-segmented input:checked + span {
-  background: #E63946;
-  border-color: #E63946;
+  background: #1d3557;
+  border-color: #1d3557;
   color: #f1faee;
   cursor: default;
 }
 .s11-segmented input:checked + span:hover {
-  background: rgb(209.5426008969, 26.4573991031, 40.2152466368);
-  border-color: rgb(209.5426008969, 26.4573991031, 40.2152466368);
+  background: #2a4a75;
+  border-color: #2a4a75;
   box-shadow: none;
   transform: none;
 }
@@ -568,9 +564,8 @@
   border-radius: 2px;
 }
 .s11-swatch input:focus-visible {
-  outline: none;
-  border-color: #E63946;
-  box-shadow: 0 0 0 2px rgba(230, 57, 70, 0.15);
+  outline: 3px solid #3B6A87;
+  outline-offset: 2px;
 }
 
 .s11-player-list {
@@ -622,4 +617,18 @@
     flex: 1 1 auto;
     justify-content: center;
   }
-}/*# sourceMappingURL=starting11-new.css.map */
+}
+.s11-panel input[type=checkbox],
+#show-team-name {
+  width: 20px;
+  height: 20px;
+  accent-color: #1d3557;
+}
+
+@media (max-width: 660px) {
+  .s11-segmented span {
+    padding: 12px 8px;
+  }
+}
+
+/*# sourceMappingURL=starting11-new.css.map */

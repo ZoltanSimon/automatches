@@ -3,7 +3,7 @@ import { allDBLeagues, allDBTeams } from "../lib/catalog.js";
 import { allTeamMatches, getTeamEloMonthSummary, summarizeTeamElo } from "./matches-service.js";
 import { Team } from "../../classes/team.js";
 import { memoizeRegistryStat } from "./registry-stats.js";
-import { isNeutralVenue } from "../lib/elo.js";
+import { isFriendlyCompetition, isNeutralVenue } from "../lib/elo.js";
 
 const defaultTeamSortDirection = "desc";
 const validTeamSortStats = new Set([
@@ -360,9 +360,11 @@ export function extractTeams(...args) {
 }
 
 // Shared across requests: read through getAllCompetitionTeam, which returns a copy.
+// Friendlies only count in each team's per-competition breakdown, not in its overall stats.
 export function getAllCompetitionTeamsByID(registry) {
   return memoizeRegistryStat(registry, "teams:all-competitions", () => new Map(
-    getSharedTeams(registry, null, [], null, false, true).map((team) => [Number(team.id), team]),
+    buildTeamsFromRegistry(registry, null, [], null, false, true, null, { excludeFriendlies: true })
+      .map((team) => [Number(team.id), team]),
   ));
 }
 
@@ -384,6 +386,7 @@ function buildTeamsFromRegistry(
   includeGroupStageOnly,
   includeAllRounds,
   seasonByLeague,
+  teamListOptions = {},
 ) {
   const filterDate = date ? new Date(date) : new Date(2000, 0, 1);
 
@@ -421,7 +424,7 @@ function buildTeamsFromRegistry(
     return inLeague && inSeason && afterDate && isIncludedRound && hasTeam;
   });
 
-  return buildTeamList(matches);
+  return buildTeamList(matches, teamListOptions);
 }
 
 function attachClubElo(teams, eloByTeamId) {
@@ -597,7 +600,7 @@ export async function getTeamPageData(registry, teamID) {
     .sort((a, b) => new Date(a.fixture.date) - new Date(b.fixture.date));
 
   if (!teamStats.length && matches.length) {
-    const fallbackTeamList = buildTeamList(matches);
+    const fallbackTeamList = buildTeamList(matches, { excludeFriendlies: true });
     teamStats = fallbackTeamList.filter((team) => Number(team.id) === selectedTeamID);
     console.log(`team stats fallback used for team ${selectedTeamID}, matches: ${matches.length}`);
   }
@@ -620,12 +623,14 @@ function withLeagueName(league) {
   };
 }
 
-// Turns a team's leagues into a named list and sorts its per-competition breakdown, most played first.
+// Turns a team's leagues into a named list (friendlies left out) and sorts its per-competition breakdown, most played first.
 export function nameTeamCompetitions(team) {
-  team.leagues = [...team.leagues.values()].map(withLeagueName);
+  team.leagues = [...team.leagues.values()]
+    .map(withLeagueName)
+    .filter((league) => !isFriendlyCompetition(league));
   team.leagueBreakdown = (team.leagueBreakdown || [])
     .map(withLeagueName)
-    .sort((a, b) => b.played - a.played);
+    .sort((a, b) => isFriendlyCompetition(a) - isFriendlyCompetition(b) || b.played - a.played);
   return team;
 }
 
@@ -642,13 +647,16 @@ export async function getTeamRouteData(registry, teamID, allStatsQuery) {
   const { matches, teamStats } = await getTeamPageData(registry, teamID);
   if (teamStats.length) {
     const newestFirst = [...teamStats[0].matches].sort((a, b) => new Date(b.date) - new Date(a.date));
-    const eloByMatchId = await getMatchEloRowsByIds(newestFirst.map((match) => match.id));
+    // The Elo rows of the stats table leave friendlies out, like the rest of the team's stats.
+    const competitiveNewestFirst = newestFirst.filter((match) =>
+      !isFriendlyCompetition({ id: match.leagueId, name: match.league }));
+    const eloByMatchId = await getMatchEloRowsByIds(competitiveNewestFirst.map((match) => match.id));
     const now = new Date();
     const nextMatch = matches.find(({ fixture }) =>
       ["NS", "TBD"].includes(fixture.status?.short) && new Date(fixture.date) >= now);
     Object.assign(
       teamStats[0],
-      summarizeTeamElo(newestFirst, teamStats[0].id, eloByMatchId),
+      summarizeTeamElo(competitiveNewestFirst, teamStats[0].id, eloByMatchId),
       {
         lastPlayedDate: newestFirst[0]?.date ?? null,
         nextMatchDate: nextMatch?.fixture.date ?? null,

@@ -5,9 +5,10 @@
     <div class="rectangle">
       {{> rect-header level=1 title="Top Teams" link="" leagues=leagues selectedLeagues=selectedTLeagues leaguepar="tleague" }}
 
-      <div id="top-team-list">
+      <div id="top-team-list" class="table-container">
         {{> team-list-table big=true}}
       </div>
+      {{> rating-legend}}
     </div>
 
     <aside id="team-stats-filter-side" class="side-filter-panel">

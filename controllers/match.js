@@ -97,3 +97,15 @@ document.addEventListener("DOMContentLoaded", () => {
 		updateButtonState(eventsPanel.classList.contains("goals-only"));
 	});
 });
+
+// Phones show each lineup collapsed to its title row; the title button opens it.
+document.querySelectorAll(".lineup-toggle").forEach((button) => {
+	button.addEventListener("click", () => {
+		const panel = button.closest(".lineup-panel");
+		if (!panel) {
+			return;
+		}
+		const open = panel.classList.toggle("is-open");
+		button.setAttribute("aria-expanded", open ? "true" : "false");
+	});
+});

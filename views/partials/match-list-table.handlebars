@@ -1,5 +1,77 @@
 <script src="/controllers/refetch-ui.js"></script>
 <script src="/controllers/match-list-table.js"></script>
+{{#*inline "matchRow"}}
+<tr id="{{match.fixture.id}}" data-round="{{match.league.round}}" data-date="{{match.fixture.date}}" data-status="{{match.fixture.status.short}}">
+  <td class="match-list-date">
+    <a class="cell-link" href="{{matchUrl match}}" tabindex="-1" aria-hidden="true">
+      {{#if showDay}}
+      <span class="match-list-day">{{formatMatchDay match.fixture.date}}</span>
+      {{/if}}
+      <span class="match-list-status{{#if (eq match.fixture.status.short "NS")}} is-ns{{/if}}" {{#if (eq match.fixture.status.short "NS")}}title="Not started"{{/if}}>{{match.fixture.status.short}}</span>
+    </a>
+  </td>
+
+  <td class="match-list-team-name-td left" id="{{match.teams.home.id}}">
+    <a class="cell-link" href="{{teamUrl match.teams.home.id match.teams.home.name}}">{{match.teams.home.name}}</a>
+  </td>
+
+  <td class="match-list-logo-td left">
+    <a class="cell-link" href="{{teamUrl match.teams.home.id match.teams.home.name}}" tabindex="-1" aria-hidden="true">
+      <img class="match-list-team-logo logo-picture" src="/images/logos/{{match.teams.home.id}}.png" alt=""
+        width="44" height="44" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='/images/logos/0.png';">
+    </a>
+  </td>
+
+  {{#if (eq match.fixture.status.short "PST")}}
+  <td class="match-list-center-td" colspan="3"><a class="cell-link" href="{{matchUrl match}}">Postponed</a></td>
+  {{else if (eq match.fixture.status.short "CANC")}}
+  <td class="match-list-center-td" colspan="3"><a class="cell-link" href="{{matchUrl match}}">Cancelled</a></td>
+  {{else if (eq match.fixture.status.short "NS")}}
+  <td class="match-list-center-td match-list-kickoff" colspan="3">
+    <a class="cell-link" href="{{matchUrl match}}" aria-label="{{match.teams.home.name}} vs {{match.teams.away.name}}, kick-off {{formatTime match.fixture.date}}">{{formatTime match.fixture.date}}</a>
+  </td>
+  {{else}}
+  <td class="match-list-center-td">
+    <a class="cell-link" href="{{matchUrl match}}" tabindex="-1" aria-hidden="true">
+      <span>{{match.goals.home}}
+      {{#if (expectedGoalsForTeam match match.teams.home.id)}}
+      <span class="match-list-xg">({{expectedGoalsForTeam match match.teams.home.id}})</span>
+      {{/if}}</span>
+    </a>
+  </td>
+  <td class="match-list-center-td match-list-dash">
+    <a class="cell-link" href="{{matchUrl match}}" aria-label="{{match.teams.home.name}} {{match.goals.home}}, {{match.teams.away.name}} {{match.goals.away}}">-</a>
+  </td>
+  <td class="match-list-center-td">
+    <a class="cell-link" href="{{matchUrl match}}" tabindex="-1" aria-hidden="true">
+      <span>{{match.goals.away}}
+      {{#if (expectedGoalsForTeam match match.teams.away.id)}}
+      <span class="match-list-xg">({{expectedGoalsForTeam match match.teams.away.id}})</span>
+      {{/if}}</span>
+    </a>
+  </td>
+  {{/if}}
+
+  <td class="match-list-logo-td right">
+    <a class="cell-link" href="{{teamUrl match.teams.away.id match.teams.away.name}}" tabindex="-1" aria-hidden="true">
+      <img class="match-list-team-logo logo-picture" src="/images/logos/{{match.teams.away.id}}.png" alt=""
+        width="44" height="44" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='/images/logos/0.png';">
+    </a>
+  </td>
+
+  <td class="match-list-team-name-td right" id="{{match.teams.away.id}}">
+    <a class="cell-link" href="{{teamUrl match.teams.away.id match.teams.away.name}}">{{match.teams.away.name}}</a>
+  </td>
+  {{#if showDay}}
+  <td class="match-list-comp-td">
+    <a href="{{leagueUrl match.league.id}}" class="cell-link" title="{{match.league.name}}">
+      <img class="match-list-competition-logo" src="/images/competitions/{{match.league.id}}.png" alt="{{match.league.name}}"
+        width="24" height="24" loading="lazy" decoding="async">
+    </a>
+  </td>
+  {{/if}}
+</tr>
+{{/inline}}
 <table class="gf-table" id="match-list">
   <thead>
     <tr class="main-table-header">
@@ -7,13 +79,12 @@
       {{#if groupedMatches}}
       <th colspan="3">Matches on Day</th>
       <th colspan="5">
-        <div style="display: flex; justify-content: flex-end; align-items: center; height: 100%;">
-          <form method="get" action="/"
-            style="display: flex; justify-content: flex-end; align-items: center; height: 100%; margin: 0; padding: 0;">
-            <button type="button" onclick="navigateDate(-1)" class="more-button input-change-arrow left">&#9668;</button>
-            <input type="date" id="matchDate" class="gf-input" name="date" value="{{selectedDate}}"
+        <div class="match-list-controls">
+          <form method="get" action="/" class="match-list-controls">
+            <button type="button" onclick="navigateDate(-1)" class="more-button input-change-arrow left" aria-label="Previous day">&#9668;</button>
+            <input type="date" id="matchDate" class="gf-input" name="date" value="{{selectedDate}}" aria-label="Match date"
               onchange="this.form.submit()" />
-            <button type="button" onclick="navigateDate(1)" class="more-button input-change-arrow right">&#9658;</button>
+            <button type="button" onclick="navigateDate(1)" class="more-button input-change-arrow right" aria-label="Next day">&#9658;</button>
           </form>
           {{#if isLocal}}
           <button type="button" id="refetch-day-btn" class="match-refetch-btn" onclick="refetchSelectedDay()">Refetch</button>
@@ -25,15 +96,15 @@
       <th colspan="4">Matches</th>
       <th colspan="5">
         {{#if currentRound}}
-        <div style="display: flex; align-items: center; justify-content: flex-end;">
-          <button type="button" onclick="navigateRound(-1)" class="more-button input-change-arrow left">&#9668;</button>
-          <select name="round" id="round-filter" class="gf-input" onchange="filterByRound(this.value)">
+        <div class="match-list-controls">
+          <button type="button" onclick="navigateRound(-1)" class="more-button input-change-arrow left" aria-label="Previous round">&#9668;</button>
+          <select name="round" id="round-filter" class="gf-input" onchange="filterByRound(this.value)" aria-label="Round">
             <option value="">All Rounds</option>
             {{#each rounds}}
             <option value="{{this}}" {{#if (eq this ../currentRound)}}selected{{/if}}>{{this}}</option>
             {{/each}}
           </select>
-          <button type="button" onclick="navigateRound(1)" class="more-button input-change-arrow right">&#9658;</button>
+          <button type="button" onclick="navigateRound(1)" class="more-button input-change-arrow right" aria-label="Next round">&#9658;</button>
           {{#if isLocal}}
           {{#if leagueID}}
           <button type="button" id="refetch-round-btn" class="match-refetch-btn" data-league-id="{{leagueID}}"
@@ -46,13 +117,12 @@
       {{else}}
       <th colspan="6">Today's Matches</th>
       <th colspan="3">
-        <div style="display: flex; justify-content: flex-end; align-items: center; height: 100%;">
-          <form method="get" action="/"
-            style="display: flex; justify-content: flex-end; align-items: center; height: 100%; margin: 0; padding: 0;">
-            <button type="button" onclick="navigateDate(-1)" class="more-button input-change-arrow left">&#9668;</button>
-            <input type="date" id="matchDate" class="gf-input" name="date" value="{{selectedDate}}"
+        <div class="match-list-controls">
+          <form method="get" action="/" class="match-list-controls">
+            <button type="button" onclick="navigateDate(-1)" class="more-button input-change-arrow left" aria-label="Previous day">&#9668;</button>
+            <input type="date" id="matchDate" class="gf-input" name="date" value="{{selectedDate}}" aria-label="Match date"
               onchange="this.form.submit()" />
-            <button type="button" onclick="navigateDate(1)" class="more-button input-change-arrow right">&#9658;</button>
+            <button type="button" onclick="navigateDate(1)" class="more-button input-change-arrow right" aria-label="Next day">&#9658;</button>
           </form>
           {{#if isLocal}}
           <button type="button" id="refetch-day-btn" class="match-refetch-btn" onclick="refetchSelectedDay()">Refetch</button>
@@ -67,144 +137,26 @@
     {{#if groupedMatches}}
     {{#each groupedMatches}}
     <tr class="league-row">
-      <td colspan="8" style="text-align:left; font-weight:bold; background:#457B9D;"><a
-          href="{{leagueUrl this.league.id}}" style="color: white; text-decoration: none;">
-          <img src="/images/competitions/{{this.league.id}}.png" alt="{{this.league.name}}" width="24"
-            style="vertical-align:middle; margin-right:6px;" />
+      <td colspan="8" class="league-row-cell">
+        <a href="{{leagueUrl this.league.id}}" class="league-row-link">
+          <img src="/images/competitions/{{this.league.id}}.png" alt="" width="24" height="24" loading="lazy" decoding="async" />
           {{this.league.name}}</a>
       </td>
     </tr>
-
     {{#each this.matches}}
-    <tr id="{{fixture.id}}">
-      <td class="match-list-date" onclick="window.location.href='{{matchUrl this}}'">
-        {{formatTime fixture.date}}<br />
-        <span class="match-list-status {{#if (eq fixture.status.short "NS")}}is-ns{{/if}}">{{fixture.status.short}}</span>
-      </td>
-
-      <td class="match-list-team-name-td left" id="{{teams.home.id}}"
-        onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
-        {{teams.home.name}}
-      </td>
-
-      <td class="match-list-logo-td left" onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
-        <img class="match-list-team-logo logo-picture" src="/images/logos/{{teams.home.id}}.png"
-          alt="{{teams.home.name}}" title="{{teams.home.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
-      </td>
-
-      {{#if (eq fixture.status.short "PST")}}
-      <td class="match-list-center-td" colspan="3" onclick="window.location.href='{{matchUrl this}}'">
-        Postponed
-      </td>
-      {{else}}
-      {{#if (eq fixture.status.short "CANC")}}
-      <td class="match-list-center-td" colspan="3" onclick="window.location.href='{{matchUrl this}}'">
-        Canceled
-      </td>
-      {{else}}
-      <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-        {{goals.home}}
-        {{#if (expectedGoalsForTeam this teams.home.id)}}
-        <span class="match-list-xg">({{expectedGoalsForTeam this teams.home.id}})</span>
-        {{/if}}
-      </td>
-
-      <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-        -
-      </td>
-
-      <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-        {{goals.away}}
-        {{#if (expectedGoalsForTeam this teams.away.id)}}
-        <span class="match-list-xg">({{expectedGoalsForTeam this teams.away.id}})</span>
-        {{/if}}
-      </td>
-      {{/if}}
-      {{/if}}
-
-      <td class="match-list-logo-td right" onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
-        <img class="match-list-team-logo logo-picture" src="/images/logos/{{teams.away.id}}.png"
-          alt="{{teams.away.name}}" title="{{teams.away.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
-      </td>
-
-      <td class="match-list-team-name-td right" id="{{teams.away.id}}"
-        onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
-        {{teams.away.name}}
-      </td>
-    </tr>
+    {{> matchRow match=this showDay=false}}
     {{/each}}
     {{else}}
     <tr>
-      <td colspan="8" style="text-align:center; font-weight:bold; padding: 16px;">
-        No matches to display for the day
-      </td>
+      <td colspan="8" class="match-list-empty">No matches on this day. Try the arrows to see another date.</td>
     </tr>
     {{/each}}
     {{else}}
     {{#each matches}}
-    <tr id="{{fixture.id}}" data-round="{{this.league.round}}" data-date="{{fixture.date}}" data-status="{{fixture.status.short}}">
-      <td class="match-list-date" onclick="window.location.href='{{matchUrl this}}'">
-        {{formatDateOnly fixture.date}}<br>{{formatTime fixture.date}}
-      </td>
-
-      <td class="match-list-team-name-td left" id="{{teams.home.id}}"
-        onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
-        {{teams.home.name}}
-      </td>
-
-      <td class="match-list-logo-td left" onclick="window.location.href='{{teamUrl teams.home.id teams.home.name}}'">
-        <img class="match-list-team-logo" src="/images/logos/{{teams.home.id}}.png" alt="{{teams.home.name}}"
-          title="{{teams.home.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
-      </td>
-
-      {{#if (eq fixture.status.short "PST")}}
-      <td class="match-list-center-td" colspan="3" onclick="window.location.href='{{matchUrl this}}'">
-        Postponed
-      </td>
-      {{else}}
-      {{#if (eq fixture.status.short "CANC")}}
-      <td class="match-list-center-td" colspan="3" onclick="window.location.href='{{matchUrl this}}'">
-        Canceled
-      </td>
-      {{else}}
-      <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-        {{goals.home}}
-        {{#if (expectedGoalsForTeam this teams.home.id)}}
-        <span class="match-list-xg">({{expectedGoalsForTeam this teams.home.id}})</span>
-        {{/if}}
-      </td>
-
-      <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-        -
-      </td>
-
-      <td class="match-list-center-td" onclick="window.location.href='{{matchUrl this}}'">
-        {{goals.away}}
-        {{#if (expectedGoalsForTeam this teams.away.id)}}
-        <span class="match-list-xg">({{expectedGoalsForTeam this teams.away.id}})</span>
-        {{/if}}
-      </td>
-      {{/if}}
-      {{/if}}
-
-      <td class="match-list-logo-td right" onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
-        <img class="match-list-team-logo" src="/images/logos/{{teams.away.id}}.png" alt="{{teams.away.name}}"
-          title="{{teams.away.name}}" width="44px" onerror="this.onerror=null; this.src='/images/logos/0.png';">
-      </td>
-
-      <td class="match-list-team-name-td right" id="{{teams.away.id}}"
-        onclick="window.location.href='{{teamUrl teams.away.id teams.away.name}}'">
-        {{teams.away.name}}
-      </td>
-      <td>
-        <img class="match-list-competition-logo" src="/images/competitions/{{league.id}}.png" alt="{{league.name}}" title="{{league.name}}" width="24px">
-      </td>
-    </tr>
+    {{> matchRow match=this showDay=true}}
     {{else}}
     <tr>
-      <td colspan="8" style="text-align:center; font-weight:bold; padding: 16px;">
-        No matches to display for the day
-      </td>
+      <td colspan="9" class="match-list-empty">No matches to show yet.</td>
     </tr>
     {{/each}}
     {{/if}}

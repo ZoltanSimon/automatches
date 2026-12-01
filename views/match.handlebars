@@ -8,10 +8,10 @@
   {{#if matchInfo}}
   <div class="match-header">
     <div class="team">
-      <img class="cursor-pointer" src="/images/logos/{{matchInfo.teams.home.id}}.png" alt="{{matchInfo.teams.home.name}}"
-        title="{{matchInfo.teams.home.name}}" onclick="window.location.href='{{teamUrl matchInfo.teams.home.id matchInfo.teams.home.name}}'" />
-      <div class="cursor-pointer" onclick="window.location.href='{{teamUrl matchInfo.teams.home.id matchInfo.teams.home.name}}'">
-        {{matchInfo.teams.home.name}}</div>
+      <a href="{{teamUrl matchInfo.teams.home.id matchInfo.teams.home.name}}">
+        <img src="/images/logos/{{matchInfo.teams.home.id}}.png" alt="" width="72" height="72" />
+        <span class="match-header-team-name">{{matchInfo.teams.home.name}}</span>
+      </a>
       <div class="elo-change-line" title="Current Elo">
         Elo {{#if matchElo.home}}{{matchElo.home}}{{else}}—{{/if}}
       </div>
@@ -19,9 +19,9 @@
 
     <div class="score-section">
       <div class="score">{{matchInfo.goals.home}} - {{matchInfo.goals.away}}</div>
-      <div><a class="cursor-pointer" style="color: white;"
-          href="{{leagueUrl matchInfo.league.id matchInfo.league.season}}">{{headerLeagueName}}</a> - {{matchInfo.league.round}}</div>
-      {{#if matchVenue}}<div class="match-venue">{{formatDate matchInfo.fixture.date}} - {{matchVenue}}</div>{{/if}}
+      <a class="match-header-league" href="{{leagueUrl matchInfo.league.id matchInfo.league.season}}">{{headerLeagueName}}</a>
+      <div class="match-header-round">{{matchInfo.league.round}}</div>
+      <div class="match-venue">{{formatDate matchInfo.fixture.date}}{{#if matchVenue}} &middot; {{matchVenue}}{{/if}}</div>
       <span class="status">{{matchInfo.fixture.status.short}}</span>
       {{#if matchElo.change}}
       <span class="match-elo-delta" title="Elo change for this match">
@@ -37,10 +37,10 @@
     </div>
 
     <div class="team">
-      <img class="cursor-pointer" src="/images/logos/{{matchInfo.teams.away.id}}.png" alt="{{matchInfo.teams.away.name}}"
-        title="{{matchInfo.teams.away.name}}" onclick="window.location.href='{{teamUrl matchInfo.teams.away.id matchInfo.teams.away.name}}'" />
-      <div class="cursor-pointer" onclick="window.location.href='{{teamUrl matchInfo.teams.away.id matchInfo.teams.away.name}}'">
-        {{matchInfo.teams.away.name}}</div>
+      <a href="{{teamUrl matchInfo.teams.away.id matchInfo.teams.away.name}}">
+        <img src="/images/logos/{{matchInfo.teams.away.id}}.png" alt="" width="72" height="72" />
+        <span class="match-header-team-name">{{matchInfo.teams.away.name}}</span>
+      </a>
       <div class="elo-change-line" title="Current Elo">
         Elo {{#if matchElo.away}}{{matchElo.away}}{{else}}—{{/if}}
       </div>
@@ -74,13 +74,13 @@
         <table class="gf-table lineup-table">
           <thead>
             <tr class="lineup-title-row">
-              <th colspan="{{lineupColspan ../matchInfo.fotmob}}">Home Lineup</th>
+              <th colspan="{{lineupColspan ../matchInfo.fotmob}}"><button type="button" class="lineup-toggle" aria-expanded="false">Home Lineup</button></th>
             </tr>
             <tr class="lineup-stat-header-row">
               <th colspan="2"></th>
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xg")}}<th>xG</th>{{/if}}
-              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xgot")}}<th>xGOT</th>{{/if}}
-              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xa")}}<th>xA</th>{{/if}}
+              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xgot")}}<th class="lineup-col-opt">xGOT</th>{{/if}}
+              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xa")}}<th class="lineup-col-opt">xA</th>{{/if}}
               <th>Rtg</th>
             </tr>
             <tr class="lineup-section-row">
@@ -93,9 +93,9 @@
               <td class="lineup-number-td">{{this.player.number}}</td>
               <td><a class="lineup-player-name cursor-pointer"
                   href="{{playerUrl this.player.id this.player.name}}">{{this.player.name}}</a></td>
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td lineup-col-opt" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td lineup-col-opt" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
               <td
                 class="lineup-rating-td {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}{{ratingClass rating}}{{/with}}">
                 {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}<span
@@ -111,9 +111,9 @@
               <td class="lineup-number-td">{{this.player.number}}</td>
               <td><a class="lineup-player-name cursor-pointer"
                   href="{{playerUrl this.player.id this.player.name}}">{{this.player.name}}</a></td>
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td lineup-col-opt" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td lineup-col-opt" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
               <td
                 class="lineup-rating-td {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}{{ratingClass rating}}{{/with}}">
                 {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}<span
@@ -124,9 +124,9 @@
             {{#with (matchTeamAverageRating this ../matchInfo.players ../matchInfo.fotmob ../matchInfo.teams.home.id) as |avgRating|}}
             <tr class="lineup-footer-row lineup-avg-row">
               <td colspan="2">Team Avg Rating</td>
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="Team xG">{{#with (fotmobTeamXgFor ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id) as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td" title="Team xGOT">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td" title="Team xA">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="Team xG">{{#with (fotmobTeamXgFor ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id) as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td lineup-col-opt" title="Team xGOT">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td lineup-col-opt" title="Team xA">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
               <td class="lineup-rating-td {{ratingClass avgRating}}"><span class="lineup-rating">{{#if
                   avgRating}}{{avgRating}}{{else}}-{{/if}}</span></td>
             </tr>
@@ -155,7 +155,7 @@
           <div class="match-events-header">
             <h3>Match Events</h3>
             {{#if matchInfo.events}}
-            <button type="button" id="events-toggle-btn" class="more-button match-events-toggle"
+            <button type="button" id="events-toggle-btn" class="more-button more-button--secondary match-events-toggle"
               aria-pressed="false">Show All Events</button>
             {{/if}}
           </div>
@@ -216,25 +216,29 @@
         {{/with}}
 
         <div class="match-stats-panel">
+          <div class="match-events-header">
+            <h3>Match Statistics</h3>
+          </div>
           {{#if matchStatistics.length}}
-          <table class="gf-table match-stats-table">
-            <thead>
-              <tr>
-                <th colspan="3">
-                  Match Statistics
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {{#each matchStatistics}}
-              <tr>
-                <td class="match-stats-home">{{this.homeValue}}</td>
-                <td class="match-stats-type">{{this.type}}</td>
-                <td class="match-stats-away">{{this.awayValue}}</td>
-              </tr>
-              {{/each}}
-            </tbody>
-          </table>
+          <div class="mstats-teams" aria-hidden="true">
+            <span><span class="mstats-swatch mstats-swatch--home"></span>{{matchInfo.teams.home.name}}</span>
+            <span>{{matchInfo.teams.away.name}}<span class="mstats-swatch mstats-swatch--away"></span></span>
+          </div>
+          <dl class="mstats">
+            {{#each matchStatistics}}
+            <div class="mstats-row">
+              <dd class="mstats-val{{#if (eq this.leader "home")}} is-leader{{/if}}">{{this.homeValue}}</dd>
+              <dt class="mstats-label">{{this.type}}</dt>
+              <dd class="mstats-val mstats-val--away{{#if (eq this.leader "away")}} is-leader{{/if}}">{{this.awayValue}}</dd>
+              {{#if this.hasBar}}
+              <div class="mstats-bar" aria-hidden="true">
+                <span class="mstats-bar__home" style="width: {{this.homeShare}}%"></span>
+                <span class="mstats-bar__away" style="width: {{this.awayShare}}%"></span>
+              </div>
+              {{/if}}
+            </div>
+            {{/each}}
+          </dl>
           {{else}}
           <div class="lineup-empty">No statistics available.</div>
           {{/if}}
@@ -248,13 +252,13 @@
         <table class="gf-table lineup-table">
           <thead>
             <tr class="lineup-title-row">
-              <th colspan="{{lineupColspan ../matchInfo.fotmob}}">Away Lineup</th>
+              <th colspan="{{lineupColspan ../matchInfo.fotmob}}"><button type="button" class="lineup-toggle" aria-expanded="false">Away Lineup</button></th>
             </tr>
             <tr class="lineup-stat-header-row">
               <th colspan="2"></th>
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xg")}}<th>xG</th>{{/if}}
-              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xgot")}}<th>xGOT</th>{{/if}}
-              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xa")}}<th>xA</th>{{/if}}
+              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xgot")}}<th class="lineup-col-opt">xGOT</th>{{/if}}
+              {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xa")}}<th class="lineup-col-opt">xA</th>{{/if}}
               <th>Rtg</th>
             </tr>
             <tr class="lineup-section-row">
@@ -267,9 +271,9 @@
               <td class="lineup-number-td">{{this.player.number}}</td>
               <td><a class="lineup-player-name cursor-pointer"
                   href="{{playerUrl this.player.id this.player.name}}">{{this.player.name}}</a></td>
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td lineup-col-opt" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td lineup-col-opt" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
               <td
                 class="lineup-rating-td {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}{{ratingClass rating}}{{/with}}">
                 {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}<span
@@ -285,9 +289,9 @@
               <td class="lineup-number-td">{{this.player.number}}</td>
               <td><a class="lineup-player-name cursor-pointer"
                   href="{{playerUrl this.player.id this.player.name}}">{{this.player.name}}</a></td>
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="xG">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xg") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td lineup-col-opt" title="xGOT">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td lineup-col-opt" title="xA">{{#with (matchLineupStat ../../matchInfo.fotmob ../../matchInfo.teams.home.id ../team.id this.player.name this.player.number "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
               <td
                 class="lineup-rating-td {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}{{ratingClass rating}}{{/with}}">
                 {{#with (matchLineupRating ../../matchInfo.players ../team.id this.player.id this.player.name this.player.number ../../matchInfo.fotmob ../../matchInfo.teams.home.id) as |rating|}}<span
@@ -298,9 +302,9 @@
             {{#with (matchTeamAverageRating this ../matchInfo.players ../matchInfo.fotmob ../matchInfo.teams.home.id) as |avgRating|}}
             <tr class="lineup-footer-row lineup-avg-row">
               <td colspan="2">Team Avg Rating</td>
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="Team xG">{{#with (fotmobTeamXgFor ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id) as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td" title="Team xGOT">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
-              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td" title="Team xA">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}-{{/if}}{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xg")}}<td class="lineup-xg-td" title="Team xG">{{#with (fotmobTeamXgFor ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id) as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xgot")}}<td class="lineup-xg-td lineup-col-opt" title="Team xGOT">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xgot") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
+              {{#if (fotmobHasLineupStat ../../matchInfo.fotmob "xa")}}<td class="lineup-xg-td lineup-col-opt" title="Team xA">{{#with (fotmobTeamStatSum ../../matchInfo.fotmob ../team.id ../../matchInfo.teams.home.id "xa") as |xg|}}{{#if xg}}{{xg}}{{else}}–{{/if}}{{else}}–{{/with}}</td>{{/if}}
               <td class="lineup-rating-td {{ratingClass avgRating}}"><span class="lineup-rating">{{#if
                   avgRating}}{{avgRating}}{{else}}-{{/if}}</span></td>
             </tr>
@@ -336,9 +340,8 @@
       <div class="team-preview-summary">
         <div class="team-header">
           <div class="team-header-name">
-            <img class="cursor-pointer" src="/images/logos/{{this.id}}.png" alt="{{this.name}}" title="{{this.name}}"
-              onclick="window.location.href='{{teamUrl this.id this.name}}'" />
-            <h3 class="cursor-pointer" onclick="window.location.href='{{teamUrl this.id this.name}}'">{{this.name}}</h3>
+            <img src="/images/logos/{{this.id}}.png" alt="" width="60" height="60" />
+            <h3><a class="team-header-link" href="{{teamUrl this.id this.name}}">{{this.name}}</a></h3>
           </div>
           {{> team-form}}
         </div>
@@ -429,11 +432,11 @@
       </div>
       <div class="h2h-summary-grid h2h-summary-meta">
         <div class="preview-form" title="Last 5 meetings ({{home.name}})">
-          {{#each home.formArray as |form|}}<span class="form-indicator {{form}}"></span>{{/each}}
+          {{#each home.formArray as |form|}}<span class="form-indicator {{form}}">{{form}}</span>{{/each}}
         </div>
         <span>{{home.played}} meetings &middot; Goals {{home.total.goals}} - {{away.total.goals}}</span>
         <div class="preview-form" title="Last 5 meetings ({{away.name}})">
-          {{#each away.formArray as |form|}}<span class="form-indicator {{form}}"></span>{{/each}}
+          {{#each away.formArray as |form|}}<span class="form-indicator {{form}}">{{form}}</span>{{/each}}
         </div>
       </div>
     </div>

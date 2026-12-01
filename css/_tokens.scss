@@ -1,8 +1,25 @@
-$red: #E63946;
-$blue: #457B9D;
+// Brand palette. Values chosen to pass WCAG AA against the text colours they carry
+// (white or $lightest-blue on $blue / $red / $brand-green is at least 4.5:1).
+$red: #C8202F;
+$blue: #3B6A87;
 $dark-blue: #1d3557;
 $light-blue: #a8dadc;
 $lightest-blue: #f1faee;
-$brand-green: #279b65;
+$brand-green: #1F7A50;
 $white: #fff;
 $text-color: #101d30;
+
+// Surfaces and roles (see the design system notes in the audit).
+// Soft blue-grey rather than white, so cards sit calmly next to the navy headers.
+$page-bg: #dde7ec;
+$surface: #e9f1f4;
+$surface-alt: #e1ebef;
+$row-hover: #d3e3e9;
+$border: #c3d3dc;
+$ink: $text-color;
+$ink-muted: #4f5f72;
+$positive-text: #1a6b45;
+$focus-ring: $blue;
+$neutral: #6b7280;
+$caution: #ffeb3b;
+$input-border: #6b7c8d;

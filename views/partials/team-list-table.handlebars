@@ -1,8 +1,8 @@
-<table class="gf-table" id="team-list-table">
+<table class="gf-table{{#unless big}} team-list-compact{{/unless}}" id="team-list-table">
   <thead>
     <tr class="main-table-header">
       <th rowspan=2 class="list-header" colspan=2>Teams</th>
-      <th rowspan=2 class="form-column list-header" data-stat="form">Form</td>
+      <th rowspan=2 class="form-column list-header" data-stat="form">Form</th>
       <th rowspan=2 title="Played" class="list-header" data-stat="played">P</th>
       <th rowspan=2 title="Club Elo rating from the last 5 seasons" class="list-header{{#if big}} sortable{{/if}}" data-stat="elo">Elo</th>
       <th rowspan=2 title="Average team rating (players with at least 22 minutes)" class="list-header{{#if big}} sortable{{/if}}" data-stat="avgRating">Rtg</th>
@@ -50,16 +50,14 @@
 
     {{#each teams as |thisTeam|}}
     <tr>
-      <td style="padding:4px; border-right:none; cursor:pointer"
-        onclick="window.location.href='{{teamUrl thisTeam.id thisTeam.name}}'">
-        <img src="/images/logos/{{thisTeam.id}}.png" class="logo-picture" alt="{{thisTeam.name}}" title="{{thisTeam.name}}" />
+      <td style="padding:4px; border-right:none;">
+        <a href="{{teamUrl thisTeam.id thisTeam.name}}" tabindex="-1" aria-hidden="true"><img src="/images/logos/{{thisTeam.id}}.png" class="logo-picture" alt="" width="36" height="36" loading="lazy" decoding="async" /></a>
       </td>
-      <td class="team-name" style="cursor:pointer" onclick="window.location.href='{{teamUrl thisTeam.id thisTeam.name}}'">
-        {{thisTeam.name}}</td>
+      <td class="team-name"><a class="cell-link" href="{{teamUrl thisTeam.id thisTeam.name}}">{{thisTeam.name}}</a></td>
       <td style="padding: 0px;" data-stat="form">
         <div style="display: flex; align-items: center; height: 100%;">
             {{#each thisTeam.formArray as |form|}}
-            <span class="form-indicator {{form}}"></span>
+            <span class="form-indicator {{form}}">{{form}}</span>
             {{/each}}
         </div>
       </td>
@@ -96,3 +94,6 @@
     {{/each}}
   </tbody>
 </table>
+{{#unless big}}
+<button type="button" class="cols-toggle" aria-pressed="false" data-label-on="Show fewer columns" data-label-off="Show all columns">Show all columns</button>
+{{/unless}}

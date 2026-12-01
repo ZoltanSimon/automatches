@@ -12,14 +12,21 @@
     {{#each latestTransfers}}
     <tr>
       <td id="{{this.player_id}}" class="transfer-player-face">
-        <a href="{{playerUrl this.player_id this.player_name}}">
-          <img class="player-picture" src="/images/player-pictures/{{this.player_id}}.png" alt="{{this.player_name}}"
-            onerror="this.onerror=null; this.src='/images/player-pictures/default-player.png';" />
+        <a href="{{playerUrl this.player_id this.player_name}}" tabindex="-1" aria-hidden="true">
+          {{#if (hasPlayerPicture this.player_id)}}
+          <img class="player-picture" src="/images/player-pictures/{{this.player_id}}.png" alt="" width="60" height="60" loading="lazy" decoding="async" />
+          {{else}}
+          <span class="player-initials">{{initials this.player_name}}</span>
+          {{/if}}
         </a>
       </td>
       <td id="{{#if this.player_nation}}{{this.player_nation}}{{else}}0{{/if}}" class="player-country transfer-player-nation-cell">
-        <img height="30" src="/images/logos/{{#if this.player_nation}}{{this.player_nation}}{{else}}0{{/if}}.png" alt="{{this.player_nation_name}}"
-          title="{{this.player_nation_name}}" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
+        {{#if (hasLogo this.player_nation)}}
+        <img width="30" height="30" src="/images/logos/{{this.player_nation}}.png" alt="{{this.player_nation_name}}"
+          title="{{this.player_nation_name}}" loading="lazy" decoding="async" />
+        {{else}}
+        <span class="transfer-no-nation" title="Nationality unknown">–</span>
+        {{/if}}
       </td>
       <td class="sec-stats transfer-player-details-cell">
         <div class="player-name"><a href="{{playerUrl this.player_id this.player_name}}">{{this.player_name}}</a></div>
@@ -28,8 +35,8 @@
       <td class="transfer-club-cell" id="{{this.team_out_id}}">
         {{#if this.team_out_id}}
         <a href="{{teamUrl this.team_out_id this.team_out_name}}" class="transfer-club-link">
-          <img class="logo-picture" src="/images/logos/{{this.team_out_id}}.png" alt="{{this.team_out_name}}"
-            title="{{this.team_out_name}}" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
+          <img class="logo-picture" src="/images/logos/{{this.team_out_id}}.png" alt=""
+            width="36" height="36" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
           <span>{{this.team_out_name}}</span>
         </a>
         {{else}}
@@ -42,8 +49,8 @@
       <td class="transfer-club-cell" id="{{this.team_in_id}}">
         {{#if this.team_in_id}}
         <a href="{{teamUrl this.team_in_id this.team_in_name}}" class="transfer-club-link">
-          <img class="logo-picture" src="/images/logos/{{this.team_in_id}}.png" alt="{{this.team_in_name}}"
-            title="{{this.team_in_name}}" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
+          <img class="logo-picture" src="/images/logos/{{this.team_in_id}}.png" alt=""
+            width="36" height="36" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
           <span>{{this.team_in_name}}</span>
         </a>
         {{else}}

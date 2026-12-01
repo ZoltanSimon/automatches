@@ -8,6 +8,18 @@ import { getTeamById, isAgeGroupNationalSide } from "./teams-service.js";
 import { leagueUrl as buildLeagueUrl, matchUrl as buildMatchUrl, playerUrl as buildPlayerUrl, teamUrl as buildTeamUrl } from "../lib/site-urls.js";
 import { absoluteUrl as absoluteSiteUrl, wikiPath } from "../../shared/urls.js";
 import { assetUrl } from "../lib/asset-version.js";
+import { hasPlayerPicture as playerPictureExists, hasLogo as logoExists } from "../lib/image-files.js";
+
+export const hasPlayerPicture = (id) => playerPictureExists(id);
+export const hasLogo = (id) => logoExists(id);
+
+// "Sydney Agina" -> "SA", "S. Spencer" -> "SS".
+export const initials = (name) => String(name || "")
+  .split(/[\s.]+/)
+  .filter(Boolean)
+  .map((part) => part[0].toUpperCase())
+  .slice(0, 2)
+  .join("");
 
 export const gt = (a, b) => a > b;
 export const lt = (a, b) => a < b;
@@ -37,15 +49,29 @@ export const formatTime = (datestamp) => {
   });
 };
 
+// "Saturday 29 November 2026, 15:30" (Central European time, like formatTime).
 export const formatDate = (date) => {
-  return new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
+  const value = new Date(date);
+  if (isNaN(value.getTime())) return "";
+  const day = value.toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Berlin",
   });
+  return `${day.replace(",", "")}, ${formatTime(value)}`;
+};
+
+// "Sat 29 Nov", with the year added when it isn't the current one ("Sat 29 Nov 2025").
+export const formatMatchDay = (date) => {
+  const value = new Date(date);
+  if (isNaN(value.getTime())) return "";
+  const options = { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Berlin" };
+  const year = value.toLocaleDateString("en-GB", { year: "numeric", timeZone: "Europe/Berlin" });
+  const currentYear = new Date().toLocaleDateString("en-GB", { year: "numeric", timeZone: "Europe/Berlin" });
+  if (year !== currentYear) options.year = "numeric";
+  return value.toLocaleDateString("en-GB", options).replace(",", "");
 };
 
 export const formatDateOnly = (date) => {
@@ -154,7 +180,16 @@ export const rateTrend = (recent, season, direction) => {
 
   const lowerIsBetter = direction === "lower";
   const improved = lowerIsBetter ? recentValue < seasonValue : recentValue > seasonValue;
-  return improved ? "is-better" : "is-worse";
+  // The direction class drives the ▲/▼ glyph, so the trend isn't shown by colour alone.
+  const movement = recentValue > seasonValue ? "is-up" : "is-down";
+  return `${improved ? "is-better" : "is-worse"} ${movement}`;
+}
+
+// "+5", "-3", "0".
+export const goalDifference = (scored, conceded) => {
+  const diff = Number(scored) - Number(conceded);
+  if (!Number.isFinite(diff)) return "";
+  return diff > 0 ? `+${diff}` : String(diff);
 }
 
 export const zeroDefault = (value) => {
@@ -318,6 +353,8 @@ export const playerPositionHistory = (history) => (Array.isArray(history) ? hist
 
 export const matchLineupStat = (fotmob, homeTeamId, teamID, playerName, shirt, field) => {
   const fotmobPlayer = findFotmobPlayer(fotmob, fotmobSide(teamID, homeTeamId), playerName, shirt);
+  // A zero is shown as a dash in the lineup, so real contributions stand out.
+  if (Number(fotmobPlayer?.[field]) === 0) return "";
   return formatFotmobDecimal(fotmobPlayer?.[field]);
 }
 

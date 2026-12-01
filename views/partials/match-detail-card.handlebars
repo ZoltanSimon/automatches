@@ -8,7 +8,7 @@
       <a class="team-name" href="{{teamUrl this.homeTeam.id this.homeTeam.name}}">{{this.homeTeam.name}}</a>
     </div>
     <div class="center-info">
-      <span class="match-score">{{#if this.result}}<span class="form-indicator {{this.result}}" title="{{this.result}}"></span>{{/if}}{{this.homeScore}} - {{this.awayScore}}</span>
+      <span class="match-score">{{#if this.result}}<span class="form-indicator {{this.result}}">{{this.result}}</span>{{/if}}{{this.homeScore}} - {{this.awayScore}}</span>
       <span class="match-date"><a class="match-competition-link"
           href="{{leagueUrl this.leagueId}}">{{this.league}}</a> - {{formatDate this.date}}</span>
     </div>

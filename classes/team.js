@@ -2,7 +2,7 @@ import { Match } from "./match.js";
 import { calculateXPts } from "../backend/services/poisson-model.js";
 import { getHomeAwayXg } from "../backend/lib/match-xg.js";
 import { getTeamMatchRating } from "../backend/lib/match-rating.js";
-import { getTeamMatchAssists } from "../backend/lib/match-assists.js";
+import { isFriendlyCompetition } from "../backend/lib/elo.js";
 export class Team {
   #stats;
   constructor(team) {
@@ -25,8 +25,8 @@ export class Team {
     this.leagueBreakdown = [];
   }
 
-  calculateTotals() {
-    for (let stat of this.#stats) {
+  calculateTotals(stats) {
+    for (let stat of stats) {
       this.total.addStats(stat);
 
       if (stat.goalsFor > stat.goalsAgainst) {
@@ -37,19 +37,21 @@ export class Team {
         this.draws++;
       }
     }
-    this.total.winPercentage = parseFloat(((this.wins / this.played) * 100).toFixed(1));
+    this.total.winPercentage = this.played
+      ? parseFloat(((this.wins / this.played) * 100).toFixed(1))
+      : 0;
     this.total.xG = parseFloat(this.total.xG.toFixed(1));
     this.total.xGA = parseFloat(this.total.xGA.toFixed(1));
     this.total.finalizeRating();
   }
 
   calculatePerGame() {
-    this.perGame = this.total.divideStats(this.played);
+    this.perGame = this.played ? this.total.divideStats(this.played) : new Stats();
     this.perGame.possession = this.perGame.possession.toFixed(1);
   }
 
-  calculateLast5() {
-    const last5Stats = this.#stats.slice(-5);
+  calculateLast5(stats) {
+    const last5Stats = stats.slice(-5);
     const games = last5Stats.length;
     let last5Wins = 0;
     last5Stats.forEach((stat) => {
@@ -80,14 +82,14 @@ export class Team {
     const byLeague = new Map();
     for (const stat of this.#stats) {
       if (!byLeague.has(stat.leagueId)) {
-        byLeague.set(stat.leagueId, { played: 0, goals: 0, assists: null, ratingSum: 0, ratedMatches: 0 });
+        byLeague.set(stat.leagueId, { played: 0, wins: 0, goals: 0, ratingSum: 0, ratedMatches: 0 });
       }
       const entry = byLeague.get(stat.leagueId);
       entry.played++;
-      entry.goals += stat.goalsFor;
-      if (stat.assists != null) {
-        entry.assists = (entry.assists ?? 0) + stat.assists;
+      if (stat.goalsFor > stat.goalsAgainst) {
+        entry.wins++;
       }
+      entry.goals += stat.goalsFor;
       if (stat.rating != null) {
         entry.ratingSum += stat.rating;
         entry.ratedMatches++;
@@ -98,8 +100,8 @@ export class Team {
       ...this.leagues.get(leagueId),
       id: leagueId,
       played: entry.played,
+      wins: entry.wins,
       goals: entry.goals,
-      assists: entry.assists,
       ratedMatches: entry.ratedMatches,
       avgRating: entry.ratedMatches
         ? parseFloat((entry.ratingSum / entry.ratedMatches).toFixed(2))
@@ -107,11 +109,13 @@ export class Team {
     }));
   }
 
-  calculateStats() {
-    this.played = this.#stats.length;
-    this.calculateTotals();
+  // excludeFriendlies leaves friendlies out of the totals, per-game, last 5 and form; the per-competition breakdown keeps them.
+  calculateStats({ excludeFriendlies = false } = {}) {
+    const countedStats = excludeFriendlies ? this.#stats.filter((stat) => !stat.friendly) : this.#stats;
+    this.played = countedStats.length;
+    this.calculateTotals(countedStats);
     this.calculatePerGame();
-    this.calculateLast5();
+    this.calculateLast5(countedStats);
     this.calculateLeagueBreakdown();
     this.formArray = this.form.split('');
   }
@@ -141,8 +145,8 @@ export class Team {
       offsides: tStats[6]?.value ?? 0,
       offsidesAgainst: oStats[6]?.value ?? 0,
       rating: getTeamMatchRating(match, this.id),
-      assists: getTeamMatchAssists(match, this.id),
       leagueId: match.league.id,
+      friendly: isFriendlyCompetition(match.league),
     });
     if (!this.matches.find((m) => m.id === match.fixture.id)) {
       let thisMatch = new Match(match);

@@ -1,0 +1,44 @@
+@use 'tokens' as *;
+
+// Visual language shared with the GF promo videos: mowed-pitch stripes over a
+// navy gradient, letter-spaced kicker labels and hairline-ringed cards.
+
+// Band width comes from --gf-stripe (set on :root in style.scss, narrower on phones).
+$navy-deep: #10223a;
+
+// One background layer of faint vertical stripes.
+@function pitch-stripes($alpha: 0.04) {
+  $band: var(--gf-stripe, 56px);
+  @return repeating-linear-gradient(90deg, rgba($white, $alpha) 0 $band, transparent $band calc(#{$band} * 2));
+}
+
+@function navy-glow-layers() {
+  @return radial-gradient(900px 420px at 85% 0%, rgba($blue, 0.45), transparent 70%),
+    radial-gradient(700px 360px at 0% 100%, rgba($red, 0.16), transparent 70%),
+    linear-gradient(160deg, $dark-blue, $navy-deep);
+}
+
+// Stripes over a flat colour (the blue bands).
+@mixin striped($base, $alpha: 0.04) {
+  background: pitch-stripes($alpha), $base;
+}
+
+// The video backdrop: stripes over navy with a steel glow top right and a faint red glow bottom left.
+@mixin video-navy($alpha: 0.035) {
+  background: pitch-stripes($alpha), navy-glow-layers();
+  background-color: $dark-blue;
+}
+
+@mixin kicker($color) {
+  color: $color;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+@mixin hairline-card {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba($light-blue, 0.35), 0 10px 28px rgba($ink, 0.22);
+}

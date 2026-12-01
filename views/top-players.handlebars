@@ -4,9 +4,10 @@
   <div class="players-page-layout">
     <div class="rectangle">
       {{> rect-header level=1 title="Top Players" link="" leagues=leagues selectedLeagues=selectedPLeagues leaguepar="pleague" wikiInfo="Header icons are explained on the" }}
-      <div id="player-list">
+      <div id="player-list" class="table-container">
         {{> player-list-table big=true}}
       </div>
+      {{> rating-legend}}
       <div id="pageExplainerContainer" class="page-explainer-container hidden">
         <div id="pageExplainer" class="page-explainer">
           <span id="closePageExplainer" class="close-page-explainer">×</span>

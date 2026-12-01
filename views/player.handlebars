@@ -6,7 +6,8 @@
 <div class="container">
     <div class="player-page-header">
         <div class="league player-header-grid">
-            <img class="player-face" src="/images/player-pictures/{{player.id}}.png" alt="{{player.name}}">
+            <img class="player-face" src="/images/player-pictures/{{player.id}}.png" alt="" width="140" height="140"
+                onerror="this.onerror=null; this.src='/images/player-pictures/default-player.png';">
             <div class="league-info player-header-main">
                 <div class="league-title-row">
                     <h1>{{player.name}}</h1>
@@ -17,19 +18,13 @@
                     {{/if}}
                 </div>
                 <div class="league-nation player-subinfo">
-                    <div class="row player-club-row">
-                        <img class="club-logo" src="/images/logos/{{player.club}}.png" alt="{{player.clubName}}"
-                            onclick="window.location.href='{{teamUrl player.club player.clubName}}'">
-                        <span onclick="window.location.href='{{teamUrl player.club player.clubName}}'">{{player.clubName}}</span>
-                    </div>
+                    <a class="row player-club-row" href="{{teamUrl player.club player.clubName}}">
+                        <img class="club-logo" src="/images/logos/{{player.club}}.png" alt="" width="30" height="30">
+                        <span>{{player.clubName}}</span>
+                    </a>
                     <div class="row player-position-row">
-                        <span style="color: white;">{{player.displayPosition}}</span>
+                        <span>{{player.displayPosition}}{{#if player.shirtNumbers}} &middot; #{{player.shirtNumbers}}{{/if}}</span>
                     </div>
-                    {{#if player.shirtNumbers}}
-                    <div class="row player-position-row">
-                        <span style="color: white;">Shirt Number: {{player.shirtNumbers}}</span>
-                    </div>
-                    {{/if}}
                 </div>
             </div>
             <div class="player-meta">
@@ -348,6 +343,12 @@
                 </tr>
             </tbody>
         </table>
+        <p class="stats-legend">Last 5 / game compared with the season average: ▲ higher, ▼ lower. Green means better, red worse.</p>
+        {{#if leagueBreakdown.length}}
+        <div class="table-container" style="grid-column: 1 / 4; width: 100%;">
+            {{> player-competition-table leagueBreakdown=leagueBreakdown}}
+        </div>
+        {{/if}}
         {{/if}}
 
     </div>

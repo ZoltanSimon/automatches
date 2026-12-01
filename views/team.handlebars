@@ -4,8 +4,8 @@
 <div class="container">
     <div class="team-page-header team-page-header--team">
         <div class="team">
-            <img src="/images/logos/{{thisTeam.ID}}.png" alt="{{thisTeam.name}} logo">
-            <h1 class="heading-plain">{{thisTeam.name}}</h1>
+            <img src="/images/logos/{{thisTeam.ID}}.png" alt="" width="72" height="72">
+            <h1 class="team-title">{{thisTeam.name}}</h1>
             {{#if isLocal}}
             <button type="button" id="refetch-team-btn" class="match-refetch-btn" data-team-id="{{thisTeam.ID}}">
                 Refetch
@@ -20,17 +20,16 @@
             {{#if teamStadium}}<div class="team-meta">Stadium: {{teamStadium}}</div>{{/if}}
             {{#if teamManager}}<div class="team-meta">Manager: {{teamManager}}</div>{{/if}}
         </div>
-        <div class="team-info stat">
-            <div class="team-competitions">
-                {{#each teamStats.[0].leagues}}
-                <div onclick="window.location.href='{{leagueUrl this.id}}'"
-                    style="cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                    <img src="/images/competitions/{{this.id}}.png" class="logo-picture" />
-                    <span>{{this.name}}</span>
-                </div>
-                {{/each}}
-            </div>
-        </div>
+        {{#if teamStats.[0].leagues.length}}
+        <ul class="team-competitions" aria-label="Competitions this season">
+            {{#each teamStats.[0].leagues}}
+            <li><a class="comp-chip" href="{{leagueUrl this.id}}">
+                <img src="/images/competitions/{{this.id}}.png" alt="" width="24" height="24" />
+                <span>{{this.name}}</span>
+            </a></li>
+            {{/each}}
+        </ul>
+        {{/if}}
         {{> team-form teamStats.[0] stat=true}}
     </div>
     <div class="rectangle" id="team-statistics">
@@ -43,7 +42,7 @@
         </div>
     </div>
         <div class="rectangle" id="team-transfers">
-        {{> rect-header title="Latest Transfers" link="/transfers"}}
+        {{> rect-header title="Latest Transfers" link="/transfers" moreLabel="All transfers"}}
         <div class="table-container" style="grid-column: 1 / 4; width: 100%;">
             {{> player-transfer latestTransfers=teamTransfers}}
         </div>
@@ -54,9 +53,9 @@
         <span>{{thisTeam.name}} is a {{#if isNationalTeam}}national team{{else}}football club{{#if teamNation}} from
             {{teamNation.name}}{{/if}}{{/if}}{{#if teamManager}}, managed by {{teamManager}}{{/if}}{{#if teamStadium}},
             playing their home matches at {{teamStadium}}{{/if}}.
-            This season they featured in the following competitions: {{#each teamStats.[0].leagues}}{{#unless
-            @first}}{{#if @last}} and {{else}}, {{/if}}{{/unless}}{{this.name}}{{/each}},
-            having {{plural teamStats.[0].wins "win"}}, {{plural teamStats.[0].draws "draw"}}, and {{plural
+            {{#if teamStats.[0].leagues.length}}This season they featured in the following competitions: {{#each
+            teamStats.[0].leagues}}{{#unless @first}}{{#if @last}} and {{else}}, {{/if}}{{/unless}}{{this.name}}{{/each}},
+            having{{else}}This season they have had{{/if}} {{plural teamStats.[0].wins "win"}}, {{plural teamStats.[0].draws "draw"}}, and {{plural
             teamStats.[0].losses "loss" "losses"}}. They've scored a total of {{plural teamStats.[0].total.goals
             "goal"}} from {{teamStats.[0].total.xG}} expected goals, conceding {{plural teamStats.[0].total.goalsAgainst
             "goal"}} from {{teamStats.[0].total.xGA}} expected goals.

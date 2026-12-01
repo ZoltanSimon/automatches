@@ -1,4 +1,5 @@
 @use 'tokens' as *;
+@use 'brand' as *;
 .league {
   display: flex;
   align-items: center;
@@ -92,9 +93,24 @@
 
 .league-nation span {
   font-size: 18px;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.45);
-  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.player-page-header .player-club-row {
+  color: $white;
+  text-decoration: none;
+  font-weight: 600;
+  min-height: 44px;
+
+  &:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.player-page-header .player-position-row span {
+  font-size: 18px;
+  color: $white;
 }
 
 .player-page-header .player-header-grid {
@@ -133,10 +149,7 @@
 }
 
 .player-page-header .player-meta-label {
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.65);
+  @include kicker($light-blue);
 }
 
 .player-page-header .player-meta-value {
@@ -159,31 +172,77 @@
   text-transform: none;
 }
 
+// Phones: photo beside the name, facts in a 2x2 grid, so stats start on the first screen.
 @media (max-width: 760px) {
   .player-page-header .player-header-grid {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 8px 14px;
+    width: 100%;
+  }
+
+  .player-face {
+    width: 72px;
+    height: 72px;
   }
 
   .player-page-header .player-header-main {
     width: 100%;
   }
 
-  .player-page-header .player-subinfo .row {
-    justify-content: center;
+  .player-page-header .player-subinfo {
+    gap: 0;
+  }
+
+  .player-page-header .player-club-row {
+    min-height: 36px;
+  }
+
+  .player-page-header .league-nation span,
+  .player-page-header .player-position-row span {
+    font-size: 16px;
   }
 
   .player-page-header .player-meta {
-    width: 100%;
-    justify-content: center;
-    align-items: center;
-    padding-left: 0;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    padding: 10px 0 0;
     border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
   }
 
   .player-page-header .player-meta-row {
-    justify-content: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .player-page-header .player-meta-label {
+    font-size: 12px;
+  }
+
+  .player-page-header .player-meta-value,
+  .player-page-header .player-meta-value-with-flag span {
+    font-size: 16px;
+  }
+
+  // League hero: logo, name and season on one row.
+  .league {
+    gap: 12px;
+  }
+
+  .league-logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .league-title-row {
+    gap: 6px 12px;
+  }
+
+  .league-info {
+    gap: 4px;
   }
 }
 

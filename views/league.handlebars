@@ -59,14 +59,11 @@
   </div>
 
   <div class="rectangle" id="rectangle1">
-    <h2>Top Players</h2>
-      <div class="rect-expand">
-      <a href="/top-players?pleague={{leagueID}}" class="more-link more-button">More ►</a>
-
-  </div>
+    {{> rect-header title="Top Players" link=(concat "/top-players?pleague=" leagueID) moreLabel="All players"}}
     <div id="player-list" class="table-container">
       {{> player-list-table big=false}}
     </div>
+    {{> rating-legend}}
   </div>
 
 </div>

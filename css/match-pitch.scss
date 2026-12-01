@@ -8,8 +8,8 @@ $pitch-rating-tones: (
   "rating-dark-green": (darken($brand-green, 12%), #fff),
   "rating-green": ($brand-green, #fff),
   "rating-yellow": (#ffeb3b, #000),
-  "rating-orange": (#ff9800, #fff),
-  "rating-red": (#f44336, #fff)
+  "rating-orange": (#ff9800, $text-color),
+  "rating-red": ($red, #fff)
 );
 
 .match-pitch-panel {

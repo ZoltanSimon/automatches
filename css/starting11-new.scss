@@ -162,9 +162,7 @@ $field-border: rgba($dark-blue, 0.35);
   box-sizing: border-box;
 
   &:focus {
-    outline: none;
-    border-color: $red;
-    box-shadow: 0 0 0 2px rgba($red, 0.15);
+    border-color: $blue;
   }
 
   &[type="number"] {
@@ -196,7 +194,7 @@ $field-border: rgba($dark-blue, 0.35);
 
   input {
     margin: 0;
-    accent-color: $red;
+    accent-color: $dark-blue;
   }
 }
 
@@ -239,14 +237,14 @@ $field-border: rgba($dark-blue, 0.35);
 
   // The selected option can't be clicked again, so it darkens but doesn't lift.
   input:checked + span {
-    background: $red;
-    border-color: $red;
+    background: $dark-blue;
+    border-color: $dark-blue;
     color: $lightest-blue;
     cursor: default;
 
     &:hover {
-      background: darken($red, 10%);
-      border-color: darken($red, 10%);
+      background: #2a4a75;
+      border-color: #2a4a75;
       box-shadow: none;
       transform: none;
     }
@@ -305,9 +303,8 @@ $field-border: rgba($dark-blue, 0.35);
     }
 
     &:focus-visible {
-      outline: none;
-      border-color: $red;
-      box-shadow: 0 0 0 2px rgba($red, 0.15);
+      outline: 3px solid $blue;
+      outline-offset: 2px;
     }
   }
 }
@@ -370,5 +367,19 @@ $field-border: rgba($dark-blue, 0.35);
   .s11-actions .s11-button {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+// Checkboxes big enough to tap.
+.s11-panel input[type="checkbox"],
+#show-team-name {
+  width: 20px;
+  height: 20px;
+  accent-color: $dark-blue;
+}
+
+@media (max-width: 660px) {
+  .s11-segmented span {
+    padding: 12px 8px;
   }
 }
