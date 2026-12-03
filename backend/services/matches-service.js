@@ -530,9 +530,31 @@ export async function getMatchPageData(registry, currentMatch) {
     team.id,
     [...team.matches].sort((a, b) => new Date(b.date) - new Date(a.date)),
   ]));
-  const eloByMatchId = await getMatchEloRowsByIds(
-    [...matchesByTeam.values()].flatMap((matches) => matches.map((match) => match.id)),
-  );
+  const teamIDs = teams.map((team) => team.id);
+
+  // The lookups below are independent and run together; only the month change waits, for the match's Elo scope.
+  const matchEloRowPromise = getMatchEloByMatchId(currentMatch?.fixture?.id ?? currentMatch?.id);
+  const eloScopePromise = matchEloRowPromise.then((matchEloRow) => (
+    matchEloRow?.scope === "nt" || matchEloRow?.scope === "club"
+      ? matchEloRow.scope
+      : eloScopeFromTeam(getTeamById(currentMatch?.teams?.home?.id))
+  ));
+  const monthChangesPromise = eloScopePromise.then((eloScope) => Promise.all(
+    teamIDs.map((teamID) => getTeamEloMonthSummary(teamID, eloScope)),
+  ));
+  const [eloByMatchId, matchEloRow, eloScope, monthChanges, homeRatings, awayRatings, headToHead] = await Promise.all([
+    getMatchEloRowsByIds(
+      [...matchesByTeam.values()].flatMap((matches) => matches.map((match) => match.id)),
+    ),
+    matchEloRowPromise,
+    eloScopePromise,
+    monthChangesPromise,
+    getTeamEloForTeam(currentMatch?.teams?.home?.id),
+    getTeamEloForTeam(currentMatch?.teams?.away?.id),
+    headToHeadPromise,
+  ]);
+  const monthChangeByTeamID = new Map(teamIDs.map((teamID, index) => [teamID, monthChanges[index]]));
+
   const teamList = teams
     .sort((a, b) => (a.id === home.id ? -1 : b.id === home.id ? 1 : 0))
     .map((team) => {
@@ -543,6 +565,7 @@ export async function getMatchPageData(registry, currentMatch) {
         lastPlayedDate: sortedMatches[0]?.date ?? null,
         matches: recentMatches.map((match) => withMatchEloChange(match, team.id, eloByMatchId)),
         ...summarizeTeamElo(sortedMatches, team.id, eloByMatchId),
+        eloMonthChange: monthChangeByTeamID.get(team.id),
       };
     });
 
@@ -554,18 +577,6 @@ export async function getMatchPageData(registry, currentMatch) {
     ? allDBLeagues.find((league) => league.id == currentMatch.league.id)?.name || ""
     : "";
   const leagueName = matchLeagueName || dbLeagueName || "Unknown League";
-  const matchEloRow = await getMatchEloByMatchId(currentMatch?.fixture?.id ?? currentMatch?.id);
-  const eloScope = matchEloRow?.scope === "nt" || matchEloRow?.scope === "club"
-    ? matchEloRow.scope
-    : eloScopeFromTeam(getTeamById(currentMatch?.teams?.home?.id));
-  await Promise.all(teamList.map(async (team) => {
-    team.eloMonthChange = await getTeamEloMonthSummary(team.id, eloScope);
-  }));
-  const [homeRatings, awayRatings, headToHead] = await Promise.all([
-    getTeamEloForTeam(currentMatch?.teams?.home?.id),
-    getTeamEloForTeam(currentMatch?.teams?.away?.id),
-    headToHeadPromise,
-  ]);
   const currentElo = (ratings) => {
     const elo = Number(ratings?.[eloScope]?.elo);
     return Number.isFinite(elo) ? Math.round(elo) : null;

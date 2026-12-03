@@ -7,6 +7,35 @@ let _registryPromise = null;
 let _registry = null;
 let _refreshPromise = null;
 
+// Matches outside the registry (older seasons, untracked competitions) that pages have loaded.
+// Kept apart from the registry so a page view never changes registry stats or clears their cache.
+const MAX_EXTRA_MATCHES = 200;
+const _extraMatchByID = new Map();
+
+function extraMatchKey(matchID) {
+  const id = Number(matchID);
+  return Number.isInteger(id) && id > 0 ? String(id) : null;
+}
+
+function rememberExtraMatch(match) {
+  const key = extraMatchKey(match?.fixture?.id);
+  if (!key) {
+    return;
+  }
+  _extraMatchByID.delete(key);
+  _extraMatchByID.set(key, match);
+  while (_extraMatchByID.size > MAX_EXTRA_MATCHES) {
+    _extraMatchByID.delete(_extraMatchByID.keys().next().value);
+  }
+}
+
+function forgetExtraMatch(matchID) {
+  const key = extraMatchKey(matchID);
+  if (key) {
+    _extraMatchByID.delete(key);
+  }
+}
+
 async function buildRegistryFromCurrentLeagues() {
   const leagueConfigs = await getRegistryLeagueSeasonConfigs();
   const registry = await buildMatchRegistry(leagueConfigs);
@@ -112,6 +141,7 @@ export async function refreshRegistry(options = {}) {
     const nextRegistry = await buildRegistryFromCurrentLeagues();
     _registry = nextRegistry;
     _registryPromise = Promise.resolve(nextRegistry);
+    _extraMatchByID.clear();
     console.log("Registry refreshed at", new Date().toISOString());
     return nextRegistry;
   })()
@@ -249,12 +279,15 @@ export function upsertRegistryMatch(registry, matchPayload) {
     registry.matchByID.set(idAsNumber, normalizedMatch);
   }
   registry.matchByID.set(idAsString, normalizedMatch);
+  forgetExtraMatch(idAsString);
   clearRegistryStats(registry);
 
   return normalizedMatch;
 }
 
 export function patchLoadedMatch(matchId, patch) {
+  // A match outside the registry is reloaded with the patch on its next view.
+  forgetExtraMatch(matchId);
   if (!_registry?.matchByID || !patch) {
     return null;
   }
@@ -278,6 +311,8 @@ export function upsertRegistryMatchIfLoaded(matchPayload) {
   return upsertRegistryMatch(_registry, matchPayload);
 }
 
+// Finds a match for a page: from the registry, else loaded from the database into a small cache
+// beside it. The registry itself is left untouched, so visiting old matches never clears its stats.
 export async function ensureMatchInRegistry(registry, matchID) {
   if (!registry || !registry.matchByID || !matchID) {
     return null;
@@ -288,12 +323,21 @@ export async function ensureMatchInRegistry(registry, matchID) {
     return existingMatch;
   }
 
-  const savedMatch = await getMatchDetailsById(matchID);
+  const key = extraMatchKey(matchID);
+  const cachedMatch = key ? _extraMatchByID.get(key) : null;
+  if (cachedMatch) {
+    rememberExtraMatch(cachedMatch); // marks it recently used
+    return cachedMatch;
+  }
+
+  const savedMatch = extractSavedMatch(await getMatchDetailsById(matchID));
   if (!savedMatch?.fixture?.id) {
     return null;
   }
 
-  return upsertRegistryMatch(registry, savedMatch);
+  const match = normalizeFixtureAsMatch(savedMatch);
+  rememberExtraMatch(match);
+  return match;
 }
 
 export async function buildMatchRegistry(leagueIDs) {
