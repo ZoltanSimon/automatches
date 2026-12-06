@@ -1,21 +1,59 @@
 {
-    debug
+    servers {
+        # Traffic arrives via Cloudflare and then Docker's port proxy (a
+        # private address), so take the visitor's IP from Cloudflare's header.
+        trusted_proxies static private_ranges
+        client_ip_headers Cf-Connecting-Ip
+    }
+}
+
+# Shared protection + logging for every public site block.
+(protect) {
+    encode gzip zstd
+
+    # One compact JSON line per request, rotated so it can't fill the disk.
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 50MiB
+            roll_keep 5
+        }
+        format json
+    }
+
+    # Scanners probing for WordPress/PHP/secrets: answer without touching the app.
+    @junk path *.php /wp-* /wordpress* /.env* /.git* /xmlrpc* /cgi-bin*
+    respond @junk 404
+
+    # Crawlers we don't want (backup for the Cloudflare rule, in case a request
+    # reaches the server directly). Googlebot, Bingbot, OAI-SearchBot and
+    # meta-webindexer are deliberately not listed.
+    @badbots header_regexp User-Agent (?i)(gptbot|amazonbot|mj12bot|semrushbot|ahrefsbot|dotbot|shapbot|exasearchbot|epochal-search|meta-externalagent|bytespider|ccbot|petalbot|headlesschrome|python-requests|go-http-client|scrapy)
+    respond @badbots 403
+
+    # One canonical host: www -> apex.
+    @www host www.generationfootball.net
+    redir @www https://generationfootball.net{uri} 301
+
+    # Let Cloudflare and browsers keep images for a day instead of asking the app.
+    header /images/* >Cache-Control "public, max-age=86400"
+
+    reverse_proxy app:3000
 }
 
 generationfootball.net, www.generationfootball.net {
-    encode gzip zstd
-    reverse_proxy app:3000
+    import protect
     tls zoltansimon89@gmail.com
     metrics /metrics
 }
 
 http://generationfootball.net, http://www.generationfootball.net {
-    redir https://generationfootball.net
+    redir https://generationfootball.net{uri} 301
 }
 
+# Host port 443 is mapped to this listener (see docker-compose.yml), so this
+# is the block that actually serves the public site.
 :8443 {
-    encode gzip zstd
-    reverse_proxy app:3000
+    import protect
     tls zoltansimon89@gmail.com
 }
 
