@@ -29,8 +29,42 @@ const POSITION_GROUP_LABELS = {
 };
 const POPOVER_SIZES = {
   number: { width: 280, height: 320 },
+  date: { width: 280, height: 320 },
+  text: { width: 280, height: 240 },
   select: { width: 360, height: 420 },
   nation: { width: 320, height: 460 },
+};
+// Modes that use the shared Rule + Value/Max fields; each has its own rules and input type.
+const RANGE_MODES = {
+  number: {
+    inputType: "number",
+    valueLabel: "Value",
+    operators: [
+      ["gte", "Greater than or equal"],
+      ["lte", "Less than or equal"],
+      ["between", "Between"],
+      ["eq", "Equals"],
+      ["neq", "Does not equal"],
+    ],
+  },
+  date: {
+    inputType: "date",
+    valueLabel: "Date",
+    operators: [
+      ["gte", "On or after"],
+      ["lte", "On or before"],
+      ["between", "Between"],
+      ["eq", "On"],
+    ],
+  },
+  text: {
+    inputType: "text",
+    valueLabel: "Text",
+    operators: [
+      ["contains", "Contains"],
+      ["ncontains", "Does not contain"],
+    ],
+  },
 };
 
 const stateByTable = new Map();
@@ -89,7 +123,7 @@ function validateFilterInput({ operator, min, max }) {
     return Boolean(max || min);
   }
 
-  if (operator === "gte" || operator === "eq" || operator === "neq") {
+  if (["gte", "eq", "neq", "contains", "ncontains"].includes(operator)) {
     return Boolean(min);
   }
 
@@ -559,28 +593,41 @@ function applyNationSelection(nationId) {
   commitPopoverFilter(popoverFilter("eq", nationId, "", nationId));
 }
 
-const filterModes = {
-  number: {
+// "|" and "~" separate filters and fields in the compact URL encoding, so free text can't use them.
+const stripFilterSeparators = (value) => String(value || "").replace(/[|~]/g, " ").trim();
+
+function rangeFilterMode(modeName, sanitize = (value) => value) {
+  const defaultOperator = RANGE_MODES[modeName].operators[0][0];
+  return {
     prepare(popover, { isSameColumn, currentFilter }) {
-      getPopoverField(popover, "operator").value = isSameColumn ? (currentFilter?.operator || DEFAULT_OPERATOR) : DEFAULT_OPERATOR;
+      const operatorSelect = getPopoverField(popover, "operator");
+      const savedOperator = isSameColumn ? currentFilter?.operator : null;
+      const validOperator = RANGE_MODES[modeName].operators.some(([value]) => value === savedOperator);
+      operatorSelect.value = validOperator ? savedOperator : defaultOperator;
       getPopoverField(popover, "min").value = isSameColumn ? (currentFilter?.min ?? "") : "";
       getPopoverField(popover, "max").value = isSameColumn ? (currentFilter?.max ?? "") : "";
-      getPopoverField(popover, "operator").dispatchEvent(new Event("change", { bubbles: true }));
+      operatorSelect.dispatchEvent(new Event("change", { bubbles: true }));
     },
     focus(popover) {
       getPopoverField(popover, "min").focus();
     },
     apply() {
       const operator = getPopoverField(popoverElement, "operator").value;
-      const min = getPopoverField(popoverElement, "min").value;
-      const max = getPopoverField(popoverElement, "max").value;
+      const min = sanitize(getPopoverField(popoverElement, "min").value);
+      const max = sanitize(getPopoverField(popoverElement, "max").value);
       if (!validateFilterInput({ operator, min, max })) {
         return;
       }
 
       commitPopoverFilter(popoverFilter(operator, min, max, toFilterValue(operator, min, max)));
     },
-  },
+  };
+}
+
+const filterModes = {
+  number: rangeFilterMode("number"),
+  date: rangeFilterMode("date"),
+  text: rangeFilterMode("text", stripFilterSeparators),
   select: {
     prepare(popover, { isSameColumn, currentFilter }) {
       const positionList = getPopoverField(popover, "positionList");
@@ -624,7 +671,29 @@ function setPopoverMode(popover, modeName) {
   popover.dataset.filterType = mode;
   popover.classList.toggle("stat-filter-popover--positions", mode === "select");
   popover.classList.toggle("stat-filter-popover--nations", mode === "nation");
-  const showsChoices = mode !== "number";
+  const rangeMode = RANGE_MODES[mode];
+  const showsChoices = !rangeMode;
+  if (rangeMode && popover.dataset.operatorMode !== mode) {
+    popover.dataset.operatorMode = mode;
+    getPopoverField(popover, "operator").replaceChildren(
+      ...rangeMode.operators.map(([value, label]) => new Option(label, value)),
+    );
+    ["min", "max"].forEach((field) => {
+      const input = getPopoverField(popover, field);
+      input.type = rangeMode.inputType;
+      if (rangeMode.inputType === "number") {
+        input.step = "any";
+        input.inputMode = "decimal";
+      } else {
+        input.removeAttribute("step");
+        input.removeAttribute("inputmode");
+      }
+    });
+    const valueLabel = popover.querySelector('[data-role="min-field"] > span');
+    if (valueLabel) {
+      valueLabel.textContent = rangeMode.valueLabel;
+    }
+  }
   getPopoverField(popover, "operatorField").hidden = showsChoices;
   getPopoverField(popover, "range").hidden = showsChoices;
   getPopoverField(popover, "positionField").hidden = mode !== "select";
@@ -648,11 +717,17 @@ function formatFilterSummary(filter) {
     return nationFilterLabel(filter.value || filter.min);
   }
 
-  const min = String(filter.min ?? "").trim();
-  const max = String(filter.max ?? "").trim();
-  const value = String(filter.value ?? min ?? max ?? "").trim();
+  // ISO dates (date filters) read as 31.12.2026, like the dates in the tables.
+  const display = (raw) => String(raw ?? "").trim().replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1");
+  const min = display(filter.min);
+  const max = display(filter.max);
+  const value = display(filter.value ?? filter.min ?? filter.max);
 
   switch (filter.operator) {
+    case "contains":
+      return `“${value}”`;
+    case "ncontains":
+      return `not “${value}”`;
     case "gte":
       return `≥ ${min || value}`;
     case "lte":

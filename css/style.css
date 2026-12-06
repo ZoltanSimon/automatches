@@ -1669,7 +1669,8 @@ footer .donate-button {
 .table-pagination[hidden] {
   display: none;
 }
-.table-pagination button {
+.table-pagination button,
+.table-pagination .table-pagination-link {
   min-width: 44px;
   height: 44px;
   padding: 0 10px;
@@ -1683,16 +1684,30 @@ footer .donate-button {
   box-shadow: 0 4px 10px rgba(29, 53, 87, 0.16);
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
-.table-pagination button:hover:not(:disabled) {
+.table-pagination button:hover:not(:disabled):not([aria-disabled=true]),
+.table-pagination .table-pagination-link:hover:not(:disabled):not([aria-disabled=true]) {
   background: rgb(46.5917525773, 83.7072164948, 106.6082474227);
 }
-.table-pagination button[aria-current=page] {
+.table-pagination button[aria-current=page],
+.table-pagination .table-pagination-link[aria-current=page] {
   background: #1d3557;
 }
-.table-pagination button:disabled {
+.table-pagination button:disabled, .table-pagination button[aria-disabled=true],
+.table-pagination .table-pagination-link:disabled,
+.table-pagination .table-pagination-link[aria-disabled=true] {
   opacity: 0.45;
   cursor: default;
   box-shadow: none;
+}
+.table-pagination .table-pagination-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+.table-pagination .table-pagination-link[aria-current=page] {
+  cursor: default;
 }
 
 .table-pagination-ellipsis {
@@ -2189,6 +2204,70 @@ td[data-stat=form] > div {
 #player-transfer-table .transfer-fee-cell {
   width: 90px;
   min-width: 90px;
+}
+
+#player-transfer-table th.sortable {
+  white-space: nowrap;
+}
+#player-transfer-table th.has-stat-filter-trigger {
+  position: relative;
+  padding-bottom: 4px;
+  padding-right: 26px;
+}
+#player-transfer-table .stat-filter-trigger {
+  left: auto;
+  right: 3px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  border-radius: 4px;
+}
+#player-transfer-table th:hover .stat-filter-trigger,
+#player-transfer-table th:focus-within .stat-filter-trigger {
+  opacity: 1;
+}
+#player-transfer-table .sortable.has-stat-filter-trigger .sort-indicator {
+  position: static;
+  width: auto;
+  height: auto;
+  margin-left: 4px;
+  border: 0;
+  background: none;
+  opacity: 1;
+}
+#player-transfer-table th.sortable:not(.asc):not(.desc) .sort-indicator {
+  display: none;
+}
+#player-transfer-table th.sortable.asc,
+#player-transfer-table th.sortable.desc {
+  background-color: #3B6A87;
+  box-shadow: inset 0 -2px 0 #f1faee;
+}
+
+.transfer-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #4f5f72;
+}
+
+.transfer-results-count {
+  font-weight: 600;
+}
+
+.transfer-clear-filters {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3B6A87;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .logo-picture {

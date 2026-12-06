@@ -18,17 +18,28 @@ function Write-Log([string]$message) {
 }
 
 Write-Log "Starting import-and-update-matches..."
+$exitCode = 0
 try {
   $result = Invoke-RestMethod -Uri "$BaseUrl/api/import-and-update-matches" -Method Get -TimeoutSec $TimeoutSec
   Write-Log ("Done: {0} leagues updated, {1}/{2} match files saved, {3:N0}s" -f `
     $result.leagueUpdate.updatedLeagues, $result.hydration.savedCount, $result.missingMatches, ($result.elapsedMs / 1000))
-  exit 0
 } catch {
   $status = $_.Exception.Response.StatusCode.value__
   if ($status -eq 409) {
     Write-Log "Skipped: job is already running."
-    exit 0
+  } else {
+    Write-Log "FAILED (HTTP $status): $($_.Exception.Message)"
+    $exitCode = 1
   }
-  Write-Log "FAILED (HTTP $status): $($_.Exception.Message)"
-  exit 1
 }
+
+# FotMob club map, match data and transfers. Runs even if the import failed: it doesn't depend on it.
+# Logs to logs/fotmob-nightly.log.
+Write-Log "Starting FotMob nightly (see fotmob-nightly.log)..."
+& (Join-Path $PSScriptRoot "run-fotmob-nightly.ps1") -BaseUrl $BaseUrl
+if ($LASTEXITCODE -ne 0) {
+  Write-Log "FotMob nightly FAILED (see fotmob-nightly.log)"
+  $exitCode = 1
+}
+
+exit $exitCode

@@ -1802,7 +1802,8 @@ footer {
     display: none;
   }
 
-  button {
+  button,
+  .table-pagination-link {
     min-width: 44px;
     height: 44px;
     padding: 0 10px;
@@ -1816,7 +1817,7 @@ footer {
     box-shadow: 0 4px 10px rgba($dark-blue, 0.16);
     transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled):not([aria-disabled="true"]) {
       background: darken($blue, 8%);
     }
 
@@ -1824,10 +1825,24 @@ footer {
       background: $dark-blue;
     }
 
-    &:disabled {
+    &:disabled,
+    &[aria-disabled="true"] {
       opacity: 0.45;
       cursor: default;
       box-shadow: none;
+    }
+  }
+
+  // Server-rendered pagers use links/spans instead of buttons.
+  .table-pagination-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    text-decoration: none;
+
+    &[aria-current="page"] {
+      cursor: default;
     }
   }
 }
@@ -2352,6 +2367,80 @@ td[data-stat="form"] > div {
 #player-transfer-table .transfer-fee-cell {
   width: 90px;
   min-width: 90px;
+}
+
+// Transfers page: sortable headers with the filter button inline at the right, as on Top Teams.
+#player-transfer-table {
+  th.sortable {
+    white-space: nowrap;
+  }
+
+  th.has-stat-filter-trigger {
+    position: relative;
+    padding-bottom: 4px;
+    padding-right: 26px;
+  }
+
+  .stat-filter-trigger {
+    left: auto;
+    right: 3px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    border-radius: 4px;
+  }
+
+  th:hover .stat-filter-trigger,
+  th:focus-within .stat-filter-trigger {
+    opacity: 1;
+  }
+
+  // Arrow only on the sorted column, next to the label.
+  .sortable.has-stat-filter-trigger .sort-indicator {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-left: 4px;
+    border: 0;
+    background: none;
+    opacity: 1;
+  }
+
+  th.sortable:not(.asc):not(.desc) .sort-indicator {
+    display: none;
+  }
+
+  th.sortable.asc,
+  th.sortable.desc {
+    background-color: $blue;
+    box-shadow: inset 0 -2px 0 $lightest-blue;
+  }
+}
+
+.transfer-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: $ink-muted;
+}
+
+.transfer-results-count {
+  font-weight: 600;
+}
+
+.transfer-clear-filters {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $blue;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .logo-picture {

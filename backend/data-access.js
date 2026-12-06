@@ -1,6 +1,7 @@
 import { CURRENT_SEASON } from "../shared/defaults.js";
 import { hasLogo } from "./lib/image-files.js";
 import pool from "./config.js";
+import { addColumnIfMissing, ensureFotmobSchema } from "./fotmob-data-access.js";
 import { allDBTeams, getCatalogLeague } from "./lib/catalog.js";
 import { getTeamById, isAgeGroupNationalSide } from "./services/teams-service.js";
 import {
@@ -1243,23 +1244,40 @@ export async function getFinishedMatchesMissingXg(season = CURRENT_SEASON) {
   return mapMatchXgLookupRows(rows);
 }
 
+// retryable (the nightly job): also matches whose FotMob data has no xG yet and were played in the
+// last 7 days; skips matches FotMob has already failed on 5 times or that were tried in the last 20h;
+// newest first. Without it: every match with no FotMob data at all, oldest first.
 export async function getFinishedMatchIdsMissingFotmob({
   season = CURRENT_SEASON,
   domesticLeagueIds,
   europeanLeagueIds,
+  retryable = false,
+  minSeason = null,
+  limit = null,
 } = {}) {
   await ensureMatchDetailsFotmobColumn();
-  // season "all" skips the season filter entirely
-  const allSeasons = season === "all";
+  await ensureFotmobSchema();
+  // season "all" skips the season filter entirely; minSeason keeps this season and later
+  const allSeasons = season === "all" || minSeason != null;
   const normalizedSeason = normalizeSeasonValue(season) ?? CURRENT_SEASON;
   const finishedStatuses = [...FINISHED_MATCH_STATUSES];
+  const missingSql = retryable
+    ? `(d.fotmob IS NULL
+         OR (COALESCE(JSON_TYPE(JSON_EXTRACT(d.fotmob, '$.homeXg')), 'NULL') = 'NULL'
+             AND m.match_date >= NOW() - INTERVAL 7 DAY))
+       AND COALESCE(a.attempts, 0) < 5
+       AND (a.tried_at IS NULL OR a.tried_at < NOW() - INTERVAL 20 HOUR)`
+    : "d.fotmob IS NULL";
+  const safeLimit = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.floor(Number(limit)) : null;
   const [rows] = await pool.query(
     `SELECT m.id AS fixtureId
      FROM matches m
      LEFT JOIN match_details d ON d.match_id = m.id
+     LEFT JOIN fotmob_match_attempts a ON a.match_id = m.id
      WHERE (? OR m.season = ?)
+       AND m.season >= ?
        AND m.status IN (?)
-       AND d.fotmob IS NULL
+       AND ${missingSql}
        AND (
          m.league_id IN (?)
          OR (
@@ -1270,8 +1288,9 @@ export async function getFinishedMatchIdsMissingFotmob({
            )
          )
        )
-     ORDER BY m.match_date ASC`,
-    [allSeasons, normalizedSeason, finishedStatuses, domesticLeagueIds, europeanLeagueIds],
+     ORDER BY m.match_date ${retryable ? "DESC" : "ASC"}
+     ${safeLimit ? `LIMIT ${safeLimit}` : ""}`,
+    [allSeasons, normalizedSeason, Number(minSeason) || 0, finishedStatuses, domesticLeagueIds, europeanLeagueIds],
   );
 
   return rows.map((row) => Number(row.fixtureId));
@@ -1518,6 +1537,73 @@ export async function getTeamsDueForSquadUpdate(limit = 150) {
   }
 }
 
+// The API sometimes re-reports the same move with the date shifted by a day or two and a
+// different type ("-" vs "FS"). Rows for the same player + clubs within this window are one transfer.
+const TRANSFER_DUPLICATE_WINDOW_DAYS = 7;
+
+function hasRealTransferType(type) {
+  const value = String(type ?? "").trim();
+  return value !== "" && !/^[-–—]+$/.test(value) && value.toUpperCase() !== "N/A";
+}
+
+// How much a transfer `type` tells us: 2 = has a fee amount ("€ 5M", possibly imported from
+// Transfermarkt), 1 = a real label ("Loan", "Free"), 0 = placeholder ("N/A", "-", empty).
+// A save never replaces a type with a lower-ranked one, and never replaces a stored amount at all:
+// fees come from Transfermarkt (backend/scripts/import-transfermarkt-fees.js), which is more
+// reliable than API-Football's, so the API only fills in fees we don't have yet.
+function transferTypeRank(type) {
+  if (/[0-9]/.test(String(type ?? ""))) return 2;
+  return hasRealTransferType(type) ? 1 : 0;
+}
+
+// The same rule in SQL for the upsert: `stored` keeps its value unless `incoming` ranks higher or equal.
+// ({0,1} instead of ? because mysql2 treats ? as a placeholder.)
+const SQL_PLACEHOLDER_TYPE = (column) => `(COALESCE(TRIM(${column}), '') REGEXP '^(-+|–+|—+|N/A){0,1}$')`;
+const SQL_KEEP_BETTER_TYPE = `CASE
+  WHEN type REGEXP '[0-9]' THEN type
+  WHEN ${SQL_PLACEHOLDER_TYPE("VALUES(type)")} AND NOT ${SQL_PLACEHOLDER_TYPE("type")} THEN type
+  ELSE VALUES(type)
+END`;
+
+// Rows not from API-Football (e.g. 'fotmob', added by backend/services/fotmob-transfers-service.js)
+// survive a full player refetch; once API-Football reports the same move the row becomes 'api'.
+let transferSourceColumnPromise = null;
+export function ensureTransferSourceColumn() {
+  if (!transferSourceColumnPromise) {
+    transferSourceColumnPromise = addColumnIfMissing("Player_Transfer", "source", "VARCHAR(16) NOT NULL DEFAULT 'api'")
+      .catch((error) => {
+        transferSourceColumnPromise = null;
+        throw error;
+      });
+  }
+  return transferSourceColumnPromise;
+}
+
+// Returns the closest existing row for the same player + clubs inside the duplicate window
+// (or the undated row when the incoming transfer has no date), with its day distance.
+async function findNearDuplicateTransfer(connection, playerID, transferDate, teamInID, teamOutID) {
+  const [rows] = transferDate
+    ? await connection.query(
+      `SELECT id, type, ABS(DATEDIFF(transfer_date, ?)) AS day_diff
+       FROM Player_Transfer
+       WHERE player_id = ? AND team_in_id <=> ? AND team_out_id <=> ?
+         AND transfer_date IS NOT NULL
+         AND ABS(DATEDIFF(transfer_date, ?)) <= ?
+       ORDER BY day_diff ASC, id DESC
+       LIMIT 1`,
+      [transferDate, playerID, teamInID, teamOutID, transferDate, TRANSFER_DUPLICATE_WINDOW_DAYS],
+    )
+    : await connection.query(
+      `SELECT id, type, NULL AS day_diff
+       FROM Player_Transfer
+       WHERE player_id = ? AND team_in_id <=> ? AND team_out_id <=> ? AND transfer_date IS NULL
+       ORDER BY id DESC
+       LIMIT 1`,
+      [playerID, teamInID, teamOutID],
+    );
+  return rows[0] ?? null;
+}
+
 export async function saveTransfersToDb(transfersData, { replacePlayerHistory = false } = {}) {
   const players = Array.isArray(transfersData) ? transfersData : [];
 
@@ -1544,6 +1630,7 @@ export async function saveTransfersToDb(transfersData, { replacePlayerHistory = 
       INDEX idx_team_out (team_out_id)
     )
   `);
+  await ensureTransferSourceColumn();
 
   const playersByID = new Map();
   for (const playerEntry of players) {
@@ -1599,9 +1686,26 @@ export async function saveTransfersToDb(transfersData, { replacePlayerHistory = 
       // Team-level API payloads only include transfers involving that club, not the
       // player's full history. Replacing all rows would wipe career moves gathered
       // from other clubs. Only wipe when we have a complete player-level payload.
+      // Fees we already know for this player (e.g. imported from Transfermarkt). A full rewrite
+      // re-applies them to the matching re-inserted move, even when the API sends a different amount.
+      let knownFees = [];
       if (replacePlayerHistory) {
-        await connection.execute("DELETE FROM Player_Transfer WHERE player_id = ?", [playerID]);
+        [knownFees] = await connection.query(
+          `SELECT team_in_id, team_out_id, DATE_FORMAT(transfer_date, '%Y-%m-%d') AS transfer_date, type
+           FROM Player_Transfer
+           WHERE player_id = ? AND type REGEXP '[0-9]'`,
+          [playerID],
+        );
+        await connection.execute("DELETE FROM Player_Transfer WHERE player_id = ? AND source = 'api'", [playerID]);
       }
+      const knownFeeFor = (transferDate, teamInID, teamOutID) => knownFees.find((known) => (
+        Number(known.team_in_id ?? -1) === Number(teamInID ?? -1)
+        && Number(known.team_out_id ?? -1) === Number(teamOutID ?? -1)
+        && (known.transfer_date === null || transferDate === null
+          ? known.transfer_date === transferDate
+          : Math.abs(Date.parse(known.transfer_date) - Date.parse(transferDate))
+            <= TRANSFER_DUPLICATE_WINDOW_DAYS * 24 * 60 * 60 * 1000)
+      ))?.type ?? null;
 
       for (const transfer of transfers) {
         const transferDate = transfer?.date || null;
@@ -1613,23 +1717,47 @@ export async function saveTransfersToDb(transfersData, { replacePlayerHistory = 
         }
         transferKeys.add(transferKey);
 
-        const type = transfer?.type ?? null;
+        const apiType = transfer?.type ?? null;
+        const type = knownFeeFor(transferDate, teamInID, teamOutID) ?? apiType;
         const teamInName = transfer?.teams?.in?.name ?? null;
         const teamOutName = transfer?.teams?.out?.name ?? null;
 
-        const insertSql = replacePlayerHistory
-          ? `INSERT INTO Player_Transfer
-          (player_id, player_name, transfer_date, type, team_in_id, team_in_name, team_out_id, team_out_name, api_updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`
-          : `INSERT INTO Player_Transfer
+        // Guardrail: if this move is already stored under a nearby date (or with no date), update that
+        // row instead of inserting a near-duplicate. Exact-date matches fall through to the upsert below.
+        const existing = await findNearDuplicateTransfer(connection, playerID, transferDate, teamInID, teamOutID);
+        if (existing && (transferDate === null || Number(existing.day_diff) > 0)) {
+          // Only take the incoming date/type when it says more than the stored one (see transferTypeRank).
+          const adoptIncoming = transferTypeRank(type) > transferTypeRank(existing.type);
+          const [result] = await connection.execute(
+            `UPDATE Player_Transfer
+             SET player_name = ?,
+                 team_in_name = COALESCE(?, team_in_name),
+                 team_out_name = COALESCE(?, team_out_name),
+                 api_updated_at = COALESCE(?, api_updated_at),
+                 source = 'api'
+                 ${adoptIncoming ? ", type = ?, transfer_date = COALESCE(?, transfer_date)" : ""}
+             WHERE id = ?`,
+            adoptIncoming
+              ? [playerName, teamInName, teamOutName, apiUpdatedAt, type, transferDate, existing.id]
+              : [playerName, teamInName, teamOutName, apiUpdatedAt, existing.id],
+          );
+          savedCount += result.affectedRows;
+          continue;
+        }
+
+        // On an exact-date duplicate, a stored fee amount is kept whatever the API sends, and a real
+        // label is not replaced by a placeholder. Also used on a full refetch: rows that are not
+        // 'api' survive its DELETE and the same move must then update them, not collide.
+        const insertSql = `INSERT INTO Player_Transfer
           (player_id, player_name, transfer_date, type, team_in_id, team_in_name, team_out_id, team_out_name, api_updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON DUPLICATE KEY UPDATE
             player_name = VALUES(player_name),
-            type = VALUES(type),
+            type = ${SQL_KEEP_BETTER_TYPE},
             team_in_name = VALUES(team_in_name),
             team_out_name = VALUES(team_out_name),
-            api_updated_at = VALUES(api_updated_at);`;
+            api_updated_at = VALUES(api_updated_at),
+            source = 'api';`;
 
         const [result] = await connection.execute(
           insertSql,
@@ -1650,55 +1778,217 @@ export async function saveTransfersToDb(transfersData, { replacePlayerHistory = 
   return { saved: savedCount };
 }
 
+// Team-to-league membership only exists per-fixture in `matches`. Resolve it to a team ID list first
+// (filtered by the indexed league_id) instead of correlating against the ~80k-row matches table per
+// transfer row, which was a full cross-scan against Player_Transfer's ~240k rows and hung indefinitely.
+// Returns null when no league filter applies, or { sql, params, empty } otherwise.
+async function buildTransferLeagueFilter(leagueIDs) {
+  const leagues = (Array.isArray(leagueIDs) ? leagueIDs : [leagueIDs])
+    .map(Number)
+    .filter(Number.isFinite);
+
+  if (!leagues.length) {
+    return null;
+  }
+
+  const placeholders = leagues.map(() => "?").join(",");
+  const [teamRows] = await pool.query(
+    `SELECT DISTINCT home_team_id AS team_id FROM matches WHERE league_id IN (${placeholders})
+     UNION
+     SELECT DISTINCT away_team_id AS team_id FROM matches WHERE league_id IN (${placeholders})`,
+    [...leagues, ...leagues],
+  );
+  const teamIDs = teamRows.map((row) => Number(row.team_id)).filter(Number.isFinite);
+
+  if (teamIDs.length === 0) {
+    return { sql: "", params: [], empty: true };
+  }
+
+  const teamPlaceholders = teamIDs.map(() => "?").join(",");
+  return {
+    sql: `(pt.team_in_id IN (${teamPlaceholders}) OR pt.team_out_id IN (${teamPlaceholders}))`,
+    params: [...teamIDs, ...teamIDs],
+    empty: false,
+  };
+}
+
+const TRANSFER_LIST_COLUMNS = `
+  pt.player_id,
+  pt.player_name,
+  pt.transfer_date,
+  pt.type,
+  pt.team_in_id,
+  pt.team_in_name,
+  pt.team_out_id,
+  pt.team_out_name,
+  p.nation AS player_nation,
+  nation.name AS player_nation_name,
+  p.position AS player_position,
+  p.first_name AS player_first_name,
+  p.last_name AS player_last_name`;
+
+// Fee in € millions parsed from the API's free-text type ("€ 1.5M", "500K €", "2M"); NULL for
+// Free / Loan / N/A and anything else without a number. No literal "?" in here: this is spliced
+// into queries with placeholders, where mysql2 would take it for one (hence {0,1}).
+const TRANSFER_FEE_SQL = `(CASE WHEN pt.type REGEXP '[0-9]'
+  THEN CAST(REGEXP_SUBSTR(pt.type, '[0-9]+(\\\\.[0-9]+){0,1}') AS DECIMAL(14,3))
+    * (CASE WHEN pt.type REGEXP '[0-9] {0,1}[Mm]' THEN 1 WHEN pt.type REGEXP '[0-9] {0,1}[Kk]' THEN 0.001 ELSE 0.000001 END)
+  END)`;
+
+// Filterable / sortable columns of the /transfers table, keyed by the header's data-stat.
+const TRANSFER_LIST_FIELDS = {
+  player: { kind: "text", sql: "pt.player_name" },
+  from: { kind: "text", sql: "pt.team_out_name" },
+  to: { kind: "text", sql: "pt.team_in_name" },
+  date: { kind: "date", sql: "pt.transfer_date" },
+  fee: { kind: "number", sql: TRANSFER_FEE_SQL },
+};
+
+export const TRANSFER_SORT_STATS = Object.keys(TRANSFER_LIST_FIELDS);
+
+function escapeLike(value) {
+  return String(value).replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+// Turns one { stat, operator, min, max } filter into a SQL condition, or null when invalid.
+function transferFilterCondition(filter) {
+  const field = TRANSFER_LIST_FIELDS[filter?.stat];
+  if (!field) {
+    return null;
+  }
+
+  const min = String(filter.min ?? "").trim();
+  const max = String(filter.max ?? "").trim();
+
+  if (field.kind === "text") {
+    if (!min) return null;
+    const pattern = `%${escapeLike(min.slice(0, 60))}%`;
+    if (filter.operator === "contains") return { sql: `${field.sql} LIKE ?`, params: [pattern] };
+    if (filter.operator === "ncontains") return { sql: `COALESCE(${field.sql}, '') NOT LIKE ?`, params: [pattern] };
+    return null;
+  }
+
+  const parse = field.kind === "date"
+    ? (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null)
+    : (value) => (value !== "" && Number.isFinite(Number(value)) ? Number(value) : null);
+  const low = parse(min);
+  const high = parse(max);
+
+  switch (filter.operator) {
+    case "gte":
+      return low !== null ? { sql: `${field.sql} >= ?`, params: [low] } : null;
+    case "lte": {
+      const bound = high ?? low;
+      return bound !== null ? { sql: `${field.sql} <= ?`, params: [bound] } : null;
+    }
+    case "between":
+      if (low === null || high === null) return null;
+      return { sql: `${field.sql} BETWEEN ? AND ?`, params: low <= high ? [low, high] : [high, low] };
+    case "eq":
+      return low !== null ? { sql: `${field.sql} = ?`, params: [low] } : null;
+    case "neq":
+      return low !== null && field.kind === "number" ? { sql: `${field.sql} <> ?`, params: [low] } : null;
+    default:
+      return null;
+  }
+}
+
+function transferOrderBy(sortStat, sortDirection) {
+  const dir = sortDirection === "asc" ? "ASC" : "DESC";
+  const field = TRANSFER_LIST_FIELDS[sortStat] || TRANSFER_LIST_FIELDS.date;
+  // Rows without a value go last either way; ties fall back to newest first.
+  return `${field.sql} IS NULL, ${field.sql} ${dir}, pt.transfer_date DESC, pt.id DESC`;
+}
+
+// Paginated transfer list for the /transfers page.
+// filters: [{ stat, operator, min, max }] with stat in TRANSFER_LIST_FIELDS; invalid ones are ignored.
+// sortStat: one of TRANSFER_SORT_STATS (default date), sortDirection: "asc" | "desc".
+export async function getTransfersPage({
+  page = 1,
+  pageSize = 50,
+  leagueIDs = [],
+  filters = [],
+  sortStat = "date",
+  sortDirection = "desc",
+} = {}) {
+  const safePageSize = Math.min(Math.max(Math.floor(Number(pageSize)) || 50, 1), 200);
+  const requestedPage = Math.max(Math.floor(Number(page)) || 1, 1);
+  const emptyResult = { rows: [], total: 0, page: 1, totalPages: 1, pageSize: safePageSize };
+
+  const leagueFilter = await buildTransferLeagueFilter(leagueIDs);
+  if (leagueFilter?.empty) {
+    return emptyResult;
+  }
+
+  const conditions = [];
+  const params = [];
+
+  if (leagueFilter) {
+    conditions.push(leagueFilter.sql);
+    params.push(...leagueFilter.params);
+  }
+
+  for (const filter of Array.isArray(filters) ? filters : []) {
+    const condition = transferFilterCondition(filter);
+    if (condition) {
+      conditions.push(condition.sql);
+      params.push(...condition.params);
+    }
+  }
+
+  const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  try {
+    const [[countRow]] = await pool.query(
+      `SELECT COUNT(*) AS total FROM Player_Transfer pt ${whereSql}`,
+      params,
+    );
+    const total = Number(countRow?.total) || 0;
+    const totalPages = Math.max(Math.ceil(total / safePageSize), 1);
+    const currentPage = Math.min(requestedPage, totalPages);
+
+    const [rows] = await pool.query(
+      `SELECT ${TRANSFER_LIST_COLUMNS}
+       FROM Player_Transfer pt
+       LEFT JOIN Player p ON p.id = pt.player_id
+       LEFT JOIN Team nation ON nation.ID = p.nation
+       ${whereSql}
+       ORDER BY ${transferOrderBy(sortStat, sortDirection)}
+       LIMIT ? OFFSET ?`,
+      [...params, safePageSize, (currentPage - 1) * safePageSize],
+    );
+
+    // Rows whose "club" is just the player's own name are API placeholders; a page may show a
+    // row or two fewer than pageSize because of this, which keeps paging offsets stable.
+    return {
+      rows: withoutAgeGroupNation(rows.filter((row) => !isPlayerNamePlaceholderTransfer(row))),
+      total,
+      page: currentPage,
+      totalPages,
+      pageSize: safePageSize,
+    };
+  } catch (error) {
+    console.error("Error loading transfers page:", error);
+    return emptyResult;
+  }
+}
+
 export async function getLatestTransfers(limit = 10, leagueIDs = []) {
   const normalizedLimit = Number(limit);
   const safeLimit = Number.isFinite(normalizedLimit) && normalizedLimit > 0
     ? Math.floor(normalizedLimit)
     : 10;
-  const leagues = (Array.isArray(leagueIDs) ? leagueIDs : [leagueIDs])
-    .map(Number)
-    .filter(Number.isFinite);
 
-  // Team-to-league membership only exists per-fixture in `matches`. Resolve it to a team ID list first
-  // (filtered by the indexed league_id) instead of correlating against the ~80k-row matches table per
-  // transfer row, which was a full cross-scan against Player_Transfer's ~240k rows and hung indefinitely.
-  let teamFilter = "";
-  let teamParams = [];
-  if (leagues.length) {
-    const placeholders = leagues.map(() => "?").join(",");
-    const [teamRows] = await pool.query(
-      `SELECT DISTINCT home_team_id AS team_id FROM matches WHERE league_id IN (${placeholders})
-       UNION
-       SELECT DISTINCT away_team_id AS team_id FROM matches WHERE league_id IN (${placeholders})`,
-      [...leagues, ...leagues],
-    );
-    const teamIDs = teamRows.map((row) => Number(row.team_id)).filter(Number.isFinite);
-
-    if (teamIDs.length === 0) {
-      return [];
-    }
-
-    const teamPlaceholders = teamIDs.map(() => "?").join(",");
-    teamFilter = `AND (pt.team_in_id IN (${teamPlaceholders}) OR pt.team_out_id IN (${teamPlaceholders}))`;
-    teamParams = [...teamIDs, ...teamIDs];
+  const leagueFilter = await buildTransferLeagueFilter(leagueIDs);
+  if (leagueFilter?.empty) {
+    return [];
   }
+  const teamFilter = leagueFilter ? `AND ${leagueFilter.sql}` : "";
+  const teamParams = leagueFilter?.params ?? [];
 
   try {
     const [rows] = await pool.query(
-      `SELECT
-         pt.player_id,
-         pt.player_name,
-         pt.transfer_date,
-         pt.type,
-         pt.team_in_id,
-         pt.team_in_name,
-         pt.team_out_id,
-         pt.team_out_name,
-         p.nation AS player_nation,
-         nation.name AS player_nation_name,
-         p.position AS player_position,
-         p.first_name AS player_first_name,
-         p.last_name AS player_last_name
+      `SELECT ${TRANSFER_LIST_COLUMNS}
        FROM Player_Transfer pt
        LEFT JOIN Player p ON p.id = pt.player_id
        LEFT JOIN Team nation ON nation.ID = p.nation

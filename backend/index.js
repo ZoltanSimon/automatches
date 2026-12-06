@@ -6,6 +6,8 @@ import { createApiRouter } from "./api/private.js";
 import { createPublicRouter } from "./api/public.js";
 import {
   getLatestTransfers,
+  getTransfersPage,
+  TRANSFER_SORT_STATS,
   getTransfersByPlayer,
   getTransfersByTeam,
   loadLeagues,
@@ -27,6 +29,9 @@ import { matchesOnDay, matchesInRound, getMatchById, getMatchPageData } from "./
 import * as helpers from "./services/handlebars-helpers.js";
 import { groupByLeague, getCompetitionGroups, getLeagueStandings, getLeagueById, getLeaguePageData, parseLeagueIds, defaultLeagues } from "./services/leagues-service.js";
 import { parseDate, handleError, isLocalRequest } from "./lib/backend-helper.js";
+import { buildPaginationLinks } from "./lib/pagination.js";
+
+const TRANSFERS_PAGE_SIZE = 50;
 import { getTeamById, getTopTeams, getTeamRouteData, getTopTeamsPageData } from "./services/teams-service.js";
 import { getLeagueSeasonRegistry, refreshRegistry, getRegistry, ensureMatchInRegistry } from "./services/registry-service.js";
 import { allDBLeagues, setCatalog } from "./lib/catalog.js";
@@ -244,12 +249,53 @@ app.get("/top-teams", async (req, res) => {
 app.get("/transfers", async (req, res) => {
   try {
     const selectedLeagues = parseLeagueIds(req.query.league);
-    const latestTransfers = await getLatestTransfers(100, selectedLeagues);
+    const pickString = (value, maxLength = 200) => String(Array.isArray(value) ? value[0] : value ?? "").trim().slice(0, maxLength);
+
+    // Same URL shape as Top Teams: sort / dir, and filters as "stat~operator~min~max~column|...".
+    const sortStat = TRANSFER_SORT_STATS.includes(pickString(req.query.sort)) ? pickString(req.query.sort) : "date";
+    const sortDirection = pickString(req.query.dir) === "asc" ? "asc" : "desc";
+    const filtersParam = pickString(req.query.filters, 500);
+    const filters = filtersParam
+      .split("|")
+      .map((segment) => {
+        const [stat = "", operator = "", min = "", max = ""] = segment.split("~");
+        return { stat, operator, min, max };
+      })
+      .filter((filter) => TRANSFER_SORT_STATS.includes(filter.stat) && filter.operator);
+    const isDefaultSort = sortStat === "date" && sortDirection === "desc";
+
+    const result = await getTransfersPage({
+      page: req.query.page,
+      pageSize: TRANSFERS_PAGE_SIZE,
+      leagueIDs: selectedLeagues,
+      filters,
+      sortStat,
+      sortDirection,
+    });
+
+    const leagueQuery = req.query.league ? pickString(req.query.league) : "";
+    const pagination = buildPaginationLinks(result.page, result.totalPages, {
+      basePath: "/transfers",
+      query: {
+        league: leagueQuery,
+        sort: isDefaultSort ? "" : sortStat,
+        dir: isDefaultSort ? "" : sortDirection,
+        filters: filters.length ? filtersParam : "",
+      },
+    });
 
     res.render("transfers", {
-      title: "Latest Football Transfers | Generation Football",
-      description: "Browse the latest confirmed football player transfers, including the clubs involved, transfer dates and reported fees.",
-      latestTransfers,
+      title: result.page > 1
+        ? `Football Transfers – Page ${result.page} | Generation Football`
+        : "Football Transfers | Generation Football",
+      description: "Browse confirmed football player transfers, filter and sort by player, club, date and fee, including the clubs involved, transfer dates and reported fees.",
+      // Filtered or re-sorted views are near-infinite permutations; keep them out of the index.
+      robots: filters.length || !isDefaultSort ? "noindex, follow" : undefined,
+      latestTransfers: result.rows,
+      transferSort: { stat: sortStat, dir: sortDirection },
+      hasTransferFilters: filters.length > 0,
+      transferTotal: result.total.toLocaleString("en-GB"),
+      pagination,
       leagues: allDBLeagues.filter((league) => league.type === "league"),
       selectedLeagues,
     });

@@ -1,11 +1,16 @@
 <table class="gf-table" id="player-transfer-table">
   <thead>
     <tr class="main-table-header">
-      <th colspan="3" class="list-header" title="Player">Player</th>
-      <th class="list-header" title="From">From</th>
-      <th class="list-header" title="To">To</th>
-      <th class="list-header" title="Date">Date</th>
-      <th class="list-header" title="Fee">Fee</th>
+      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "player")}} {{sort.dir}}{{/if}}{{/if}}" colspan="3"
+        title="Player"{{#if sortable}} data-stat="player" data-filter-type="text"{{/if}}>Player{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
+      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "from")}} {{sort.dir}}{{/if}}{{/if}}"
+        title="From"{{#if sortable}} data-stat="from" data-filter-type="text"{{/if}}>From{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
+      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "to")}} {{sort.dir}}{{/if}}{{/if}}"
+        title="To"{{#if sortable}} data-stat="to" data-filter-type="text"{{/if}}>To{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
+      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "date")}} {{sort.dir}}{{/if}}{{/if}}"
+        title="Date"{{#if sortable}} data-stat="date" data-filter-type="date"{{/if}}>Date{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
+      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "fee")}} {{sort.dir}}{{/if}}{{/if}}"
+        title="Fee (€ millions)"{{#if sortable}} data-stat="fee" data-filter-type="number"{{/if}}>Fee{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
     </tr>
   </thead>
   <tbody>
@@ -65,7 +70,7 @@
     </tr>
     {{else}}
     <tr>
-      <td colspan="7">No transfers recorded yet.</td>
+      <td colspan="7">{{#if emptyMessage}}{{emptyMessage}}{{else}}No transfers recorded yet.{{/if}}</td>
     </tr>
     {{/each}}
   </tbody>

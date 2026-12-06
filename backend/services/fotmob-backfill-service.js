@@ -1,4 +1,5 @@
 import { getFinishedMatchIdsMissingFotmob, setMatchFotmob } from "../data-access.js";
+import { recordFotmobMatchAttempt } from "../fotmob-data-access.js";
 import { CURRENT_SEASON } from "../../shared/defaults.js";
 import { fetchExternalMatchXg } from "./xg-lookup-service.js";
 
@@ -36,10 +37,13 @@ export function findMatchIdsMissingFotmob(season) {
   });
 }
 
-// Fetches and saves FotMob data one match at a time; FotMob calls are rate limited inside xg-lookup-service.
+// Fetches and saves FotMob data one match at a time; FotMob calls are rate limited in fotmob-client.
+// Stops at the first block (blocked: true). "FotMob has no such match / no xG yet" answers count
+// towards the retry limit; network errors and blocks don't.
 export async function runFotmobBackfill(matchIds, { onResult, shouldStop = () => false } = {}) {
   let saved = 0;
   let missed = 0;
+  let blocked = false;
 
   for (let index = 0; index < matchIds.length; index += 1) {
     if (shouldStop()) {
@@ -48,16 +52,73 @@ export async function runFotmobBackfill(matchIds, { onResult, shouldStop = () =>
 
     const matchId = matchIds[index];
     const [result] = await fetchExternalMatchXg([matchId]);
+    if (result?.blocked) {
+      blocked = true;
+      onResult?.({ index, matchId, result, saved, missed });
+      break;
+    }
     if (result?.fotmob) {
       await setMatchFotmob(matchId, result.fotmob);
       saved += 1;
     } else {
       missed += 1;
     }
+    if (result?.notFound) {
+      await recordFotmobMatchAttempt(matchId, result.error);
+    }
     onResult?.({ index, matchId, result, saved, missed });
   }
 
-  return { saved, missed };
+  return { saved, missed, blocked };
+}
+
+// Nightly run: waits until done so the scheduled task's log gets the result. Shares the admin job's
+// lock and status.
+export async function runFotmobBackfillNow({ limit = 300, onSaved } = {}) {
+  if (job.running) {
+    throw new Error("FotMob backfill is already running");
+  }
+  Object.assign(job, {
+    running: true,
+    stopRequested: false,
+    season: "nightly",
+    total: 0,
+    processed: 0,
+    saved: 0,
+    missed: 0,
+    current: null,
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    error: null,
+  });
+
+  try {
+    const matchIds = await getFinishedMatchIdsMissingFotmob({
+      domesticLeagueIds: DOMESTIC_LEAGUE_IDS,
+      europeanLeagueIds: EUROPEAN_CUP_IDS,
+      retryable: true,
+      minSeason: CURRENT_SEASON,
+      limit,
+    });
+    job.total = matchIds.length;
+    console.log(`[fotmob-backfill] Nightly run: ${matchIds.length} match(es).`);
+    const result = await runFotmobBackfill(matchIds, {
+      shouldStop: () => job.stopRequested,
+      onResult: ({ index, matchId, result: entry, saved, missed }) => {
+        Object.assign(job, { processed: index + 1, saved, missed, current: entry?.sourceMatch || String(matchId) });
+        if (entry?.fotmob) {
+          onSaved?.(matchId, entry.fotmob);
+        }
+      },
+    });
+    console.log(`[fotmob-backfill] Nightly run done.`, result);
+    return { total: matchIds.length, ...result };
+  } catch (error) {
+    job.error = error.message || "FotMob backfill failed";
+    throw error;
+  } finally {
+    Object.assign(job, { running: false, current: null, finishedAt: new Date().toISOString() });
+  }
 }
 
 export function getFotmobBackfillStatus() {

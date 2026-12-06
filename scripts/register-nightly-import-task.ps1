@@ -11,7 +11,7 @@ $trigger = New-ScheduledTaskTrigger -Daily -At 2:00AM
 $settings = New-ScheduledTaskSettingsSet `
   -StartWhenAvailable `
   -WakeToRun `
-  -ExecutionTimeLimit (New-TimeSpan -Hours 5) `
+  -ExecutionTimeLimit (New-TimeSpan -Hours 7) `
   -MultipleInstances IgnoreNew
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings `

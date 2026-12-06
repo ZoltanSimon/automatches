@@ -8,7 +8,10 @@ import { localhostOnly, wait } from "../lib/backend-helper.js";
 import { CURRENT_SEASON, findMissingLeagueSeasons, importMissingLeagueSeasons, parseLeagueIds, updateCurrentSeasonLeagues, updateLeagueSeasonData } from "../services/leagues-service.js";
 import { findMissingFinishedMatches, grabMatchesByIds, hydrateMissingMatches, matchesOnDay, matchesInRound, refetchLeagueRound, refetchMatchesOnDay, setManualMatchXg } from "../services/matches-service.js";
 import { fetchExternalMatchXg, fetchFotmobMatchById } from "../services/xg-lookup-service.js";
-import { findMatchIdsMissingFotmob, getFotmobBackfillStatus, startFotmobBackfill, stopFotmobBackfill } from "../services/fotmob-backfill-service.js";
+import { findMatchIdsMissingFotmob, getFotmobBackfillStatus, runFotmobBackfillNow, startFotmobBackfill, stopFotmobBackfill } from "../services/fotmob-backfill-service.js";
+import { syncFotmobLeagues } from "../services/fotmob-team-map-service.js";
+import { runFotmobTransfers } from "../services/fotmob-transfers-service.js";
+import { getFotmobBlockState } from "../lib/fotmob-client.js";
 import { extractExpectedGoals, teamNameFromMatchDetails } from "../lib/match-details-mapper.js";
 import { replayElo } from "../services/elo-service.js";
 import { processDirtyPlayerPositions, reloadPlayerPositionProfiles } from "../services/player-position-service.js";
@@ -23,6 +26,7 @@ let transfersJobRunning = false;
 let squadsJobRunning = false;
 let eloBackfillJobRunning = false;
 let missingSeasonsJobRunning = false;
+let fotmobJobRunning = null;
 
 function apiPayloadHasErrors(data) {
   return hasApiErrors(data);
@@ -1008,6 +1012,64 @@ export function createApiRouter({ setAllDbState, allDBLeagues = [] }) {
   router.post("/fotmob-backfill/stop", (request, response) => {
     response.json({ success: true, ...stopFotmobBackfill() });
   });
+
+  // FotMob jobs for the nightly scheduled task. Each answers when done, so the task's log gets the
+  // result. One FotMob job at a time (they share FotMob's rate limit anyway).
+  const fotmobSteps = {
+    "team-map": () => syncFotmobLeagues(),
+    "match-data": () => runFotmobBackfillNow({
+      limit: 300,
+      onSaved: (matchId, fotmob) => patchLoadedMatch(matchId, { fotmob }),
+    }),
+    transfers: (query = {}) => runFotmobTransfers({
+      dryRun: query.dryRun === "1" || query.dryRun === "true",
+      limit: Number(query.limit) || null,
+    }),
+  };
+
+  async function runFotmobRoute(response, name, run) {
+    if (fotmobJobRunning) {
+      return response.status(409).json({ success: false, message: `FotMob job "${fotmobJobRunning}" is already running` });
+    }
+    fotmobJobRunning = name;
+    const startedAt = Date.now();
+    try {
+      const result = await run();
+      response.json({ success: true, elapsedMs: Date.now() - startedAt, ...result });
+    } catch (error) {
+      console.error(`[fotmob:${name}] Failed:`, error);
+      response.status(500).json({ success: false, message: error.message || `FotMob ${name} failed` });
+    } finally {
+      fotmobJobRunning = null;
+    }
+  }
+
+  router.get("/fotmob-team-map/sync", (request, response) => runFotmobRoute(response, "team-map", fotmobSteps["team-map"]));
+  router.get("/fotmob-backfill/run", (request, response) => runFotmobRoute(response, "match-data", () => runFotmobBackfillNow({
+    limit: Number(request.query.limit) || 300,
+    onSaved: (matchId, fotmob) => patchLoadedMatch(matchId, { fotmob }),
+  })));
+  router.get("/fotmob-transfers/run", (request, response) => runFotmobRoute(response, "transfers", () => fotmobSteps.transfers(request.query)));
+
+  // All three in order. A failed step is reported and the next one still runs; once FotMob blocks
+  // us the remaining steps are skipped.
+  router.get("/fotmob-nightly", (request, response) => runFotmobRoute(response, "nightly", async () => {
+    const steps = {};
+    for (const [name, run] of Object.entries(fotmobSteps)) {
+      if (getFotmobBlockState().blocked) {
+        steps[name] = { skipped: true, reason: "FotMob blocked", ...getFotmobBlockState() };
+        continue;
+      }
+      const startedAt = Date.now();
+      try {
+        steps[name] = { ok: true, ...(await run()), elapsedMs: Date.now() - startedAt };
+      } catch (error) {
+        console.error(`[fotmob-nightly] ${name} failed:`, error);
+        steps[name] = { ok: false, error: error.message, elapsedMs: Date.now() - startedAt };
+      }
+    }
+    return { steps, block: getFotmobBlockState() };
+  }));
 
   router.post("/set-match-xg", async (request, response) => {
     const matchID = request.body?.matchID ?? request.body?.matchId ?? request.query.matchID;

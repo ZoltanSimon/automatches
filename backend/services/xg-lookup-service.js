@@ -1,155 +1,13 @@
-import { wait } from "../lib/backend-helper.js";
+// FotMob match data (team xG, ratings, lineups) for our fixtures.
+// Our fixture -> FotMob match ID comes from fotmob_match_map (filled by fotmob-team-map-service from
+// FotMob's league pages); the data itself comes from the FotMob match page.
 import { parseExpectedGoalsValue } from "../lib/match-details-mapper.js";
+import { fetchFotmobPage, FotmobBlockedError } from "../lib/fotmob-client.js";
+import { FOTMOB_LEAGUE_IDS } from "../lib/fotmob-leagues.js";
+import { nameScore } from "../lib/team-name-match.js";
 import { getMatchesForXgLookup } from "../data-access.js";
-
-const FOTMOB_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-  Accept: "application/json",
-};
-
-const TEAM_STOP_WORDS = new Set([
-  "fc", "cf", "afc", "sc", "ac", "fk", "sk", "bk", "if", "cd", "ssc", "as", "ud",
-  "rcd", "sv", "vfl", "vfb", "tsg", "club", "calcio", "de", "the",
-]);
-
-const FOTMOB_CALL_GAP_MS = 3000;
-const FOTMOB_REQUEST_TIMEOUT_MS = 20000;
-let lastFotmobCallAt = 0;
-const dayCache = new Map();
-
-function toDateKey(value) {
-  if (!value) {
-    return null;
-  }
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value.toISOString().slice(0, 10);
-  }
-  const raw = String(value);
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
-    return raw.slice(0, 10);
-  }
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
-}
-
-function shiftDateKey(dateKey, days) {
-  const date = new Date(`${dateKey}T12:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-function normalizeTeamName(value) {
-  return String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .split(" ")
-    .filter((token) => token && !TEAM_STOP_WORDS.has(token))
-    .join(" ")
-    .trim();
-}
-
-function nameScore(left, right) {
-  const a = normalizeTeamName(left);
-  const b = normalizeTeamName(right);
-  if (!a || !b) {
-    return 0;
-  }
-  if (a === b) {
-    return 1;
-  }
-  if (a.includes(b) || b.includes(a)) {
-    return 0.88;
-  }
-
-  const aTokens = new Set(a.split(" "));
-  const bTokens = new Set(b.split(" "));
-  let overlap = 0;
-  for (const token of aTokens) {
-    if (bTokens.has(token)) {
-      overlap += 1;
-    }
-  }
-  if (overlap === 0) {
-    return 0;
-  }
-  return overlap / Math.max(aTokens.size, bTokens.size);
-}
-
-async function fetchJson(url) {
-  const gapMs = FOTMOB_CALL_GAP_MS - (Date.now() - lastFotmobCallAt);
-  if (lastFotmobCallAt > 0 && gapMs > 0) {
-    await wait(gapMs);
-  }
-
-  lastFotmobCallAt = Date.now();
-  const response = await fetch(url, {
-    headers: FOTMOB_HEADERS,
-    signal: AbortSignal.timeout(FOTMOB_REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    throw new Error(`FotMob ${response.status} for ${url}`);
-  }
-  return response.json();
-}
-
-async function getFotmobDayMatches(dateKey) {
-  if (dayCache.has(dateKey)) {
-    return dayCache.get(dateKey);
-  }
-
-  const payload = await fetchJson(`https://www.fotmob.com/api/data/matches?date=${dateKey.replaceAll("-", "")}`);
-  const matches = [];
-  for (const league of payload?.leagues || []) {
-    for (const match of league.matches || []) {
-      matches.push({
-        id: match.id,
-        home: match.home?.name,
-        away: match.away?.name,
-        homeGoals: match.home?.score,
-        awayGoals: match.away?.score,
-        league: league.name,
-        finished: Boolean(match?.status?.finished),
-      });
-    }
-  }
-
-  dayCache.set(dateKey, matches);
-  return matches;
-}
-
-function pickFotmobMatch(localMatch, candidates) {
-  const scored = candidates
-    .map((candidate) => {
-      const home = nameScore(localMatch.homeTeamName, candidate.home);
-      const away = nameScore(localMatch.awayTeamName, candidate.away);
-      let score = (home + away) / 2;
-      if (
-        localMatch.homeGoals != null
-        && localMatch.awayGoals != null
-        && Number(candidate.homeGoals) === Number(localMatch.homeGoals)
-        && Number(candidate.awayGoals) === Number(localMatch.awayGoals)
-      ) {
-        score += 0.08;
-      }
-      return { candidate, home, away, score };
-    })
-    .filter((entry) => entry.home >= 0.55 && entry.away >= 0.55)
-    .sort((left, right) => right.score - left.score);
-
-  if (scored.length === 0) {
-    return null;
-  }
-
-  if (scored.length > 1 && scored[0].score - scored[1].score < 0.08) {
-    return null;
-  }
-
-  return scored[0];
-}
+import { getFotmobMatchPair, saveFotmobMatchPairs } from "../fotmob-data-access.js";
+import { pairLeagueSeasonOnDemand } from "./fotmob-team-map-service.js";
 
 function roundStat(value, digits) {
   const numeric = Number(value);
@@ -193,7 +51,7 @@ function compactFotmobPlayer(person, side, statsById) {
   };
 }
 
-function buildFotmobSnapshot(details, sourceId) {
+export function buildFotmobSnapshot(details, sourceId) {
   const lineup = details?.content?.lineup;
   const statsById = new Map(
     Object.values(details?.content?.playerStats || {})
@@ -223,7 +81,7 @@ function buildFotmobSnapshot(details, sourceId) {
   };
 }
 
-function extractExpectedGoalsFromDetails(details) {
+export function extractExpectedGoalsFromDetails(details) {
   const groups = [];
   const stats = details?.content?.stats;
   if (Array.isArray(stats)) {
@@ -253,55 +111,61 @@ function extractExpectedGoalsFromDetails(details) {
   return null;
 }
 
-async function lookupMatchXg(localMatch) {
-  const dateKey = toDateKey(localMatch.fixtureDate);
-  if (!dateKey) {
-    return { ok: false, error: "Match date is missing" };
+function fotmobPageTeams(page) {
+  const general = page?.general;
+  const headerTeams = page?.header?.teams;
+  return {
+    home: general?.homeTeam?.name ?? headerTeams?.[0]?.name ?? null,
+    away: general?.awayTeam?.name ?? headerTeams?.[1]?.name ?? null,
+    homeId: Number(general?.homeTeam?.id ?? headerTeams?.[0]?.id) || null,
+    awayId: Number(general?.awayTeam?.id ?? headerTeams?.[1]?.id) || null,
+  };
+}
+
+// Fetches one FotMob match page and turns it into our result shape. notFound marks answers that
+// count towards the retry limit (FotMob has no such match, or no xG yet).
+async function fetchFotmobMatchData(base, fotmobId) {
+  const page = await fetchFotmobPage(`/match/${fotmobId}`);
+  if (!page) {
+    return { ...base, ok: false, notFound: true, error: "FotMob match page was not found" };
   }
-
-  const dateKeys = [dateKey, shiftDateKey(dateKey, -1), shiftDateKey(dateKey, 1)];
-  let picked = null;
-  let matchedDate = dateKey;
-
-  for (const key of dateKeys) {
-    const candidates = await getFotmobDayMatches(key);
-    const match = pickFotmobMatch(localMatch, candidates);
-    if (match) {
-      picked = match;
-      matchedDate = key;
-      break;
-    }
-  }
-
-  if (!picked) {
-    return { ok: false, error: "No FotMob match matched these team names" };
-  }
-
-  const details = await fetchJson(`https://www.fotmob.com/api/data/matchDetails?matchId=${picked.candidate.id}`);
-  const xg = extractExpectedGoalsFromDetails(details);
-  const fotmob = buildFotmobSnapshot(details, picked.candidate.id);
-  const base = {
-    source: "fotmob",
-    sourceId: picked.candidate.id,
-    sourceDate: matchedDate,
-    sourceMatch: `${picked.candidate.home} – ${picked.candidate.away}`,
+  const teams = fotmobPageTeams(page);
+  const fotmob = buildFotmobSnapshot(page, fotmobId);
+  const xg = extractExpectedGoalsFromDetails(page);
+  const result = {
+    ...base,
+    sourceId: fotmobId,
+    sourceMatch: teams.home && teams.away ? `${teams.home} – ${teams.away}` : null,
+    teams,
     fotmob,
   };
-
+  if (!fotmob) {
+    return { ...result, ok: false, notFound: true, error: "FotMob match has no stats yet" };
+  }
   if (!xg) {
+    return { ...result, ok: false, notFound: true, error: "FotMob match has no team xG yet" };
+  }
+  return { ...result, ok: true, home: xg.home, away: xg.away };
+}
+
+async function lookupMatchXg(localMatch) {
+  const base = { source: "fotmob" };
+  let pair = await getFotmobMatchPair(localMatch.fixtureId);
+  if (!pair) {
+    await pairLeagueSeasonOnDemand(localMatch.leagueId, localMatch.leagueSeason);
+    pair = await getFotmobMatchPair(localMatch.fixtureId);
+  }
+  if (!pair) {
     return {
       ...base,
       ok: false,
-      error: fotmob ? "FotMob match has no team xG yet" : "FotMob match has no xG yet",
+      notFound: true,
+      error: FOTMOB_LEAGUE_IDS.has(Number(localMatch.leagueId))
+        ? "No FotMob match paired with this fixture"
+        : "This league is not linked to FotMob; paste the FotMob match link instead",
     };
   }
-
-  return {
-    ...base,
-    ok: true,
-    home: xg.home,
-    away: xg.away,
-  };
+  return fetchFotmobMatchData(base, Number(pair.fotmob_match_id));
 }
 
 export function parseFotmobMatchId(input) {
@@ -313,15 +177,8 @@ export function parseFotmobMatchId(input) {
   return match ? Number(match[1]) : null;
 }
 
-function fotmobDetailsTeamNames(details) {
-  const general = details?.general;
-  const headerTeams = details?.header?.teams;
-  return {
-    home: general?.homeTeam?.name ?? headerTeams?.[0]?.name ?? null,
-    away: general?.awayTeam?.name ?? headerTeams?.[1]?.name ?? null,
-  };
-}
-
+// Admin: fetch a fixture's data from a FotMob match the user picked. The pick is saved as a manual
+// pair, which the automatic pairing never overrides.
 export async function fetchFotmobMatchById(localMatchId, fotmobInput) {
   const fotmobId = parseFotmobMatchId(fotmobInput);
   if (!fotmobId) {
@@ -338,30 +195,27 @@ export async function fetchFotmobMatchById(localMatchId, fotmobInput) {
     homeTeamName: localMatch.homeTeamName,
     awayTeamName: localMatch.awayTeamName,
     source: "fotmob",
-    sourceId: fotmobId,
   };
+  const result = await fetchFotmobMatchData(base, fotmobId);
+  if (!result.teams) {
+    return result;
+  }
 
-  const details = await fetchJson(`https://www.fotmob.com/api/data/matchDetails?matchId=${fotmobId}`);
-  const names = fotmobDetailsTeamNames(details);
-  const fotmob = buildFotmobSnapshot(details, fotmobId);
-  const xg = extractExpectedGoalsFromDetails(details);
-  const namesLookRight = nameScore(localMatch.homeTeamName, names.home) > 0
-    || nameScore(localMatch.awayTeamName, names.away) > 0;
-
-  const result = {
-    ...base,
-    sourceMatch: names.home && names.away ? `${names.home} – ${names.away}` : null,
+  const namesLookRight = nameScore(localMatch.homeTeamName, result.teams.home) > 0
+    || nameScore(localMatch.awayTeamName, result.teams.away) > 0;
+  await saveFotmobMatchPairs([{
+    matchId: localMatch.fixtureId,
+    fotmobMatchId: fotmobId,
+    fotmobLeagueId: FOTMOB_LEAGUE_IDS.get(Number(localMatch.leagueId)) ?? null,
+    homeFotmobId: result.teams.homeId,
+    awayFotmobId: result.teams.awayId,
+    confidence: namesLookRight ? 1 : 0.5,
+    source: "manual",
+  }]);
+  return {
+    ...result,
     warning: namesLookRight ? null : "FotMob team names look different, check this is the right match",
-    fotmob,
   };
-
-  if (!fotmob) {
-    return { ...result, ok: false, error: "FotMob match has no stats yet" };
-  }
-  if (!xg) {
-    return { ...result, ok: false, error: "FotMob match has no team xG yet" };
-  }
-  return { ...result, ok: true, home: xg.home, away: xg.away };
 }
 
 export async function fetchExternalMatchXg(rawIds) {
@@ -377,20 +231,14 @@ export async function fetchExternalMatchXg(rawIds) {
     .map((id) => ({ matchId: id, ok: false, error: "Match was not found" }));
 
   for (const match of matches) {
+    const names = { matchId: match.fixtureId, homeTeamName: match.homeTeamName, awayTeamName: match.awayTeamName };
     try {
-      const lookup = await lookupMatchXg(match);
-      results.push({
-        matchId: match.fixtureId,
-        homeTeamName: match.homeTeamName,
-        awayTeamName: match.awayTeamName,
-        ...lookup,
-      });
+      results.push({ ...names, ...(await lookupMatchXg(match)) });
     } catch (error) {
       results.push({
-        matchId: match.fixtureId,
-        homeTeamName: match.homeTeamName,
-        awayTeamName: match.awayTeamName,
+        ...names,
         ok: false,
+        blocked: error instanceof FotmobBlockedError,
         error: error.message || "FotMob lookup failed",
       });
     }
