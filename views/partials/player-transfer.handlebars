@@ -1,16 +1,14 @@
-<table class="gf-table" id="player-transfer-table">
+{{!-- Sort/filter UI: components/table (docs/tables.md). On /transfers (sortable=true)
+     the table is sorted and filtered on the server, in SQL (data-access.js getTransfersPage). --}}
+<table class="gf-table" id="player-transfer-table" data-dt="transfers" data-dt-spec="transfers"
+  {{#if sortable}}data-dt-mode="server" data-dt-prefix="" data-dt-page-param="page" data-dt-default-sort="date:desc" data-dt-total="{{counts.shown}}" data-dt-all="{{counts.total}}"{{/if}}>
   <thead>
     <tr class="main-table-header">
-      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "player")}} {{sort.dir}}{{/if}}{{/if}}" colspan="3"
-        title="Player"{{#if sortable}} data-stat="player" data-filter-type="text"{{/if}}>Player{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
-      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "from")}} {{sort.dir}}{{/if}}{{/if}}"
-        title="From"{{#if sortable}} data-stat="from" data-filter-type="text"{{/if}}>From{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
-      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "to")}} {{sort.dir}}{{/if}}{{/if}}"
-        title="To"{{#if sortable}} data-stat="to" data-filter-type="text"{{/if}}>To{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
-      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "date")}} {{sort.dir}}{{/if}}{{/if}}"
-        title="Date"{{#if sortable}} data-stat="date" data-filter-type="date"{{/if}}>Date{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
-      <th class="list-header{{#if sortable}} sortable{{#if (eq sort.stat "fee")}} {{sort.dir}}{{/if}}{{/if}}"
-        title="Fee (€ millions)"{{#if sortable}} data-stat="fee" data-filter-type="number"{{/if}}>Fee{{#if sortable}}<span class="sort-indicator" aria-hidden="true"></span>{{/if}}</th>
+      <th class="list-header" colspan="3" title="Player" data-key="player" data-sticky>Player</th>
+      <th class="list-header" title="From" data-key="from">From</th>
+      <th class="list-header" title="To" data-key="to">To</th>
+      <th class="list-header" title="Date" data-key="date">Date</th>
+      <th class="list-header" title="Fee (€ millions)" data-key="fee" data-label="Fee (€m)">Fee</th>
     </tr>
   </thead>
   <tbody>
@@ -33,7 +31,7 @@
         <span class="transfer-no-nation" title="Nationality unknown">–</span>
         {{/if}}
       </td>
-      <td class="sec-stats transfer-player-details-cell">
+      <td class="sec-stats transfer-player-details-cell" data-v="{{this.player_name}}">
         <div class="player-name"><a href="{{playerUrl this.player_id this.player_name}}">{{this.player_name}}</a></div>
         <div class="player-position">{{formatPlayerPosition this.player_position}}</div>
       </td>
@@ -65,11 +63,11 @@
         </span>
         {{/if}}
       </td>
-      <td class="stat-td transfer-date-cell" data-stat="date">{{formatDateOnly this.transfer_date}}</td>
-      <td class="stat-td transfer-fee-cell" data-stat="fee">{{transferFee this.type}}</td>
+      <td class="stat-td transfer-date-cell" data-stat="date" data-v="{{isoDateOnly this.transfer_date}}">{{formatDateOnly this.transfer_date}}</td>
+      <td class="stat-td transfer-fee-cell" data-stat="fee" data-v="{{transferFeeValue this.type}}">{{transferFee this.type}}</td>
     </tr>
     {{else}}
-    <tr>
+    <tr data-dt-skip>
       <td colspan="7">{{#if emptyMessage}}{{emptyMessage}}{{else}}No transfers recorded yet.{{/if}}</td>
     </tr>
     {{/each}}

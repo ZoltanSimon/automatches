@@ -429,10 +429,14 @@ $wiki-radius: 8px;
     border-bottom: 1px solid $wiki-border;
   }
 
+  // Same header look as the site's data tables (css/_data-table.scss tokens).
   th {
-    color: $white;
-    background: $dark-blue;
+    color: var(--dt-head-fg, #{$white});
+    background: var(--dt-head-bg, #{$dark-blue});
+    font-family: var(--gf-font, inherit);
+    font-size: var(--dt-font-size, 15px);
     font-weight: 700;
+    line-height: 1.2;
   }
 
   th:first-child {

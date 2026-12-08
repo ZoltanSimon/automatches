@@ -1,0 +1,820 @@
+// Shared look for every data table (components/table/). Colours come only from
+// the --gf-* custom properties (see _tokens.scss), so the palette lives in one place.
+//
+// Contrast (checked in tests/table-contrast.test.js):
+//   header text/icons  lightest-blue on navy  11.6:1
+//   sorted header      lightest-blue on blue  5.5:1
+//   active filter      navy on light-blue     8.1:1
+//   chips, panel text  navy/ink on lightest-blue/white  11.6:1 and up
+
+:root {
+  --dt-head-bg: var(--gf-navy);
+  --dt-head-fg: var(--gf-lightest-blue);
+  --dt-head-sorted-bg: var(--gf-blue);
+  --dt-control-bg: rgb(241 250 238 / 0.14);
+  --dt-control-border: rgb(241 250 238 / 0.5);
+  --dt-active-bg: var(--gf-light-blue);
+  --dt-active-fg: var(--gf-navy);
+  // Header controls meet WCAG 2.2 AA (24px); touch screens get 44px below.
+  --dt-ctrl: 24px;
+  --dt-font-size: 15px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --dt-ctrl: 44px;
+  }
+}
+
+// --- Before the table code runs -------------------------------------------------------
+// A table marked data-dt stays invisible (keeping its space) until it has been
+// enhanced, so the plain version never flashes up. If the script fails, the
+// delayed animation shows it anyway.
+table[data-dt]:not(.dt) {
+  visibility: hidden;
+  animation: dt-reveal 0s linear 2s forwards;
+}
+
+@keyframes dt-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
+// --- Header cell --------------------------------------------------------------
+// The header keeps its own size, padding and font (from the table's styles):
+// the label just becomes a button. Controls float above it (.dt-hctl).
+
+.dt thead th {
+  background-color: var(--dt-head-bg);
+  color: var(--dt-head-fg);
+}
+
+.dt .dt-th__inner {
+  display: contents;
+}
+
+.dt .dt-sort {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.dt .dt-sort:focus-visible {
+  outline: 3px solid var(--gf-lightest-blue);
+  outline-offset: 2px;
+}
+
+// Sorted column: lighter header with an underline, plus the arrow by the label.
+.dt th.dt-th.is-sorted {
+  background-color: var(--dt-head-sorted-bg);
+  box-shadow: inset 0 -3px 0 var(--gf-lightest-blue);
+}
+
+// Small state icons next to the label; they fit the text line, so the header
+// doesn't grow.
+.dt .dt-th__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  vertical-align: middle;
+  line-height: 1;
+
+  .dt-icon {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+.dt .dt-th__arrow,
+.dt .dt-th__filtered {
+  display: none;
+}
+
+.dt th.dt-th.is-sorted .dt-th__arrow,
+.dt th.dt-th.is-filtered .dt-th__filtered {
+  display: inline-flex;
+}
+
+.dt th.dt-th.is-sorted .dt-th__state,
+.dt th.dt-th.is-filtered .dt-th__state {
+  margin-left: 3px;
+}
+
+.dt .dt-th__rank {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+// Arrow glyphs: the current direction, or (in the bar) the direction a click applies.
+.dt-icon-up,
+.dt-icon-down {
+  display: none;
+}
+
+[data-dir="asc"] > .dt-icon-up,
+[data-dir="desc"] > .dt-icon-down,
+// In the bar the icons sit one level down, inside .dt-hctl__arrow.
+.dt-hctl__sort[data-dir="asc"] .dt-icon-up,
+.dt-hctl__sort[data-dir="desc"] .dt-icon-down,
+.dt-hctl__sort[data-dir=""][data-next="asc"] .dt-icon-up,
+.dt-hctl__sort[data-dir=""][data-next="desc"] .dt-icon-down {
+  display: block;
+}
+
+// --- Floating controls above the header: [sort | filter] ----------------------------
+// A popover in the top layer, placed by header-cell.js. 24px targets with a
+// mouse (WCAG 2.2 AA), 44px on touch screens.
+
+.dt-hctl {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 3px;
+  gap: 3px;
+  overflow: visible;
+  border: 1px solid var(--gf-lightest-blue);
+  border-radius: 6px;
+  background: var(--dt-head-bg);
+  color: var(--dt-head-fg);
+  box-shadow: 0 4px 12px rgb(16 29 48 / 0.25);
+
+  &:popover-open {
+    display: flex;
+  }
+}
+
+.dt-hctl .dt-hctl__btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--dt-ctrl);
+  height: var(--dt-ctrl);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--dt-control-border);
+  border-radius: 4px;
+  background: var(--dt-control-bg);
+  color: var(--dt-head-fg);
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(241 250 238 / 0.28);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--gf-lightest-blue);
+    outline-offset: 1px;
+  }
+
+  &.is-active {
+    border-color: var(--dt-active-bg);
+    background: var(--dt-active-bg);
+    color: var(--dt-active-fg);
+  }
+}
+
+.dt-hctl__sort[data-dir=""] .dt-hctl__arrow {
+  opacity: 0.75;
+}
+
+.dt-hctl .dt-filter-btn__on {
+  display: none;
+}
+
+.dt-hctl .dt-filter-btn.is-active {
+  .dt-filter-btn__on { display: block; }
+  .dt-filter-btn__off { display: none; }
+}
+
+// --- Tables without sort/filter (stat rows, lineups, forms) -------------------------
+// Same header colours on standard navy header rows; sizes stay as they were.
+.dt-look .main-table-header th {
+  background-color: var(--dt-head-bg);
+  color: var(--dt-head-fg);
+}
+
+// --- Rows, sticky header and columns ------------------------------------------------
+
+.dt tbody tr[hidden] {
+  display: none !important;
+}
+
+// Long tables scroll inside their box so the header can stay in view.
+.table-container.dt-scroll-y {
+  max-height: min(80vh, 1100px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+
+  .dt thead th {
+    position: sticky;
+    top: var(--dt-head-top, 0);
+    z-index: 2;
+  }
+
+  // The frozen corner cell stays above both scrolling directions.
+  .dt thead th.dt-sticky {
+    z-index: 4;
+  }
+}
+
+.dt .dt-sticky {
+  position: sticky;
+  left: var(--dt-sticky-left, 0);
+  z-index: 1;
+  background-color: inherit;
+}
+
+.dt thead th.dt-sticky {
+  z-index: 3;
+}
+
+// Edge between the frozen column(s) and the scrolling part.
+.dt .dt-sticky--last {
+  box-shadow: 2px 0 0 var(--gf-border);
+}
+
+.dt thead th.dt-sticky--last {
+  box-shadow: 2px 0 0 var(--gf-navy);
+}
+
+// --- Toolbar: one navy strip on top of the table -------------------------------------
+// [leagues] [count] [sort chip] [filter chips] ... [Reset all], wrapping on phones.
+// It joins the table's navy header, with kicker labels like the rest of the site.
+
+// The strip only shows when one of its parts has something to show.
+$dt-toolbar-filled: "> .dt-toolbar__context:not([hidden]), > .dt-status:not([hidden]), > .dt-chips:not([hidden]), > .dt-reset:not([hidden])";
+
+.dt-toolbar {
+  // Inside a sideways-scrolling table box it stays put while the table scrolls.
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 4px 4px 0 0;
+  border-bottom: 1px solid rgb(241 250 238 / 0.18);
+  background: var(--dt-head-bg);
+  color: var(--dt-head-fg);
+  font-family: var(--gf-font);
+  font-size: 14px;
+  line-height: 1.2;
+
+  &:not(:has(#{$dt-toolbar-filled})) {
+    display: none;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--gf-lightest-blue);
+    outline-offset: 2px;
+  }
+}
+
+// The table below loses its top corners so strip and header read as one block.
+.dt-toolbar:has(#{$dt-toolbar-filled}) + .dt {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+// [hidden] must win over the display rules of the buttons and fields below.
+.dt-toolbar[hidden],
+:is(.dt-toolbar, .dt-panel) [hidden] {
+  display: none !important;
+}
+
+// Kicker text: small, bold, uppercase, spaced (as in the site's section labels).
+%dt-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+// Page context (e.g. the logos of the leagues the stats cover) only shows inside
+// the strip; before the table code has moved it there it stays hidden, so it
+// never flashes up in its standalone style.
+[data-dt-context]:not(.dt-toolbar__context) {
+  display: none !important;
+}
+
+// A divider separates the page context from the rest.
+.dt-toolbar > .dt-toolbar__context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px 0 0;
+  border: 0;
+  border-right: 1px solid rgb(241 250 238 / 0.25);
+  border-radius: 0;
+  background: none;
+}
+
+.dt-toolbar {
+  .active-view-chip {
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--dt-head-fg);
+    font-size: 14px;
+  }
+
+  .active-view-chip__logos {
+    gap: 4px;
+
+    // Light tiles keep dark logos visible on the navy strip; the shadow on the
+    // logo itself keeps white logos visible on the tile.
+    .active-view-chip__logo {
+      display: inline-grid;
+      place-items: center;
+      padding: 2px;
+      border-radius: 4px;
+      background: var(--gf-white);
+    }
+
+    img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.75)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+    }
+  }
+
+  .active-view-chip__remove {
+    width: 22px;
+    height: 22px;
+    background: rgb(241 250 238 / 0.14);
+    color: var(--dt-head-fg);
+    font-size: 16px;
+  }
+}
+
+.dt-toolbar .dt-status {
+  @extend %dt-kicker;
+  margin: 0;
+  color: var(--gf-light-blue);
+  white-space: nowrap;
+
+  .dt-status__num {
+    color: var(--dt-head-fg);
+    font-size: 15px;
+    letter-spacing: 0.02em;
+  }
+}
+
+.dt-toolbar .dt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dt-toolbar .dt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 8px 3px 10px;
+  border: 1px solid var(--gf-light-blue);
+  border-radius: 4px;
+  background: var(--gf-light-blue);
+  color: var(--gf-navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--gf-lightest-blue);
+    background: var(--gf-lightest-blue);
+  }
+}
+
+// The sort chip is an outline, so it reads as "order" rather than "filter".
+.dt-toolbar .dt-chip--sort {
+  border-color: rgb(168 218 220 / 0.7);
+  background: transparent;
+  color: var(--dt-head-fg);
+
+  &:hover {
+    border-color: var(--gf-light-blue);
+    background: rgb(241 250 238 / 0.12);
+  }
+}
+
+.dt-toolbar .dt-chip__key {
+  @extend %dt-kicker;
+  font-size: 11px;
+}
+
+.dt-toolbar .dt-chip__dir {
+  width: 10px;
+  height: 10px;
+}
+
+.dt-toolbar .dt-chip__x {
+  width: 10px;
+  height: 10px;
+  margin-left: 2px;
+  opacity: 0.8;
+}
+
+.dt-toolbar .dt-reset {
+  @extend %dt-kicker;
+  margin: 0 0 0 auto;
+  padding: 4px 2px;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  color: var(--dt-head-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--gf-light-blue);
+  }
+}
+
+@media (pointer: coarse) {
+  .dt-toolbar :is(.dt-chip, .dt-reset) {
+    min-height: 44px;
+  }
+}
+
+// Phones: the parts wrap onto several lines, so the divider would dangle.
+@media (max-width: 600px) {
+  .dt-toolbar {
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+
+  .dt-toolbar > .dt-toolbar__context {
+    padding-right: 0;
+    border-right: 0;
+  }
+}
+
+// --- Buttons and inputs used in the toolbar and panel ----------------------------------
+
+:is(.dt-toolbar, .dt-panel) .dt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid var(--gf-navy);
+  border-radius: 4px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:is(.dt-toolbar, .dt-panel) .dt-btn--primary {
+  background: var(--gf-navy);
+  color: var(--gf-lightest-blue);
+
+  &:hover {
+    background: var(--gf-blue);
+    border-color: var(--gf-blue);
+  }
+}
+
+:is(.dt-toolbar, .dt-panel) .dt-btn--ghost {
+  background: transparent;
+  color: var(--gf-navy);
+
+  &:hover {
+    background: var(--gf-lightest-blue);
+  }
+}
+
+:is(.dt-toolbar, .dt-panel) .dt-link-btn {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--gf-navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+:is(.dt-toolbar, .dt-panel) .dt-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--gf-surface);
+  }
+}
+
+:is(.dt-toolbar, .dt-panel) .dt-input {
+  width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--gf-input-border);
+  border-radius: 4px;
+  background: var(--gf-white);
+  color: var(--gf-ink);
+}
+
+@media (pointer: coarse) {
+  .dt-btn,
+  .dt-input,
+  .dt-icon-btn {
+    min-height: 44px;
+  }
+
+  .dt-icon-btn {
+    width: 44px;
+  }
+}
+
+// --- Filter panel (desktop popover / mobile bottom sheet) ----------------------------------
+
+.dt-panel {
+  width: min(320px, calc(100vw - 16px));
+  max-width: none;
+  max-height: min(70vh, 560px);
+  margin: 0;
+  padding: 0;
+  inset: auto;
+  border: 1px solid var(--gf-border);
+  border-radius: 8px;
+  background: var(--gf-white);
+  color: var(--gf-ink);
+  font-family: var(--gf-font);
+  font-size: var(--dt-font-size);
+  box-shadow: 0 18px 36px rgb(29 53 87 / 0.28);
+  overflow: hidden;
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  &[open] {
+    display: flex;
+  }
+}
+
+@supports (anchor-name: --a) {
+  .dt-panel.dt-panel--anchored {
+    position-anchor: --dt-filter-anchor;
+    position-area: bottom;
+    justify-self: anchor-center;
+    margin: 6px 0;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+.dt-panel.dt-panel--sheet {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-height: 85dvh;
+  border-width: 1px 0 0;
+  border-radius: 14px 14px 0 0;
+
+  &::backdrop {
+    background: rgb(16 29 48 / 0.45);
+  }
+}
+
+.dt-panel__inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.dt-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid var(--gf-border);
+}
+
+.dt-panel__title {
+  margin: 0;
+  font-size: 17px;
+  color: var(--gf-navy);
+}
+
+.dt-panel__body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dt-panel__status {
+  margin: 0;
+  padding: 0 14px 8px;
+  color: var(--gf-ink-muted);
+}
+
+.dt-panel__status:empty {
+  display: none;
+}
+
+.dt-panel__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--gf-border);
+  background: var(--gf-surface);
+}
+
+.dt-filter-form {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.dt-filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dt-filter-row--end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dt-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dt-field__label {
+  width: auto;
+  margin: 0;
+  font-weight: 600;
+  color: var(--gf-ink);
+}
+
+.dt-filter-note {
+  margin: 0;
+  color: var(--gf-ink-muted);
+  font-size: 14px;
+}
+
+.dt-checklist {
+  display: grid;
+  gap: 2px;
+}
+
+.dt-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--gf-surface);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--gf-navy);
+  }
+}
+
+@media (pointer: coarse) {
+  .dt-check {
+    min-height: 44px;
+  }
+}
+
+.dt-check__icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.dt-check__label {
+  flex: 1;
+}
+
+.dt-check__count {
+  color: var(--gf-ink-muted);
+  font-size: 14px;
+}
+
+.dt-check-group {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+
+  &[hidden] {
+    display: none;
+  }
+
+  legend {
+    padding: 0;
+    width: 100%;
+  }
+}
+
+.dt-check--group {
+  font-weight: 700;
+  color: var(--gf-navy);
+}
+
+.dt-check-group__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 2px;
+  padding-left: 14px;
+}
+
+.dt-segments {
+  display: flex;
+  gap: 0;
+}
+
+.dt-segment {
+  flex: 1;
+  position: relative;
+  margin: 0;
+  width: auto;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--dt-ctrl);
+    min-height: max(36px, var(--dt-ctrl));
+    border: 1px solid var(--gf-navy);
+    color: var(--gf-navy);
+    font-weight: 600;
+  }
+
+  & + & span {
+    border-left-width: 0;
+  }
+
+  &:first-of-type span {
+    border-radius: 4px 0 0 4px;
+  }
+
+  &:last-of-type span {
+    border-radius: 0 4px 4px 0;
+  }
+
+  input:checked + span {
+    background: var(--gf-navy);
+    color: var(--gf-lightest-blue);
+  }
+
+  input:focus-visible + span {
+    outline: 3px solid var(--gf-focus-ring);
+    outline-offset: 2px;
+  }
+}

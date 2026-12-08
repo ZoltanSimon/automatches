@@ -1,4 +1,4 @@
-<script type="module" src="/controllers/ucl-last-round.js"></script>
+<script type="module" src="{{{asset "/controllers/ucl-last-round.js"}}}"></script>
 <link rel="stylesheet" href="{{{asset "/css/ucl-last-round.css"}}}" />
 <div id="ucl-container">
     <!-- Left Div -->
@@ -6,7 +6,7 @@
         <div id="matches-container">
             <h1>UEFA Champions League - Last round scores</h1>
             <div id="matches">
-                <table class="gf-table" cellspacing="0" cellpadding="5">
+                <table class="gf-table dt-look ucl-score-table">
                     <thead>
                         <tr class="main-table-header">
                             <th colspan="2" class="list-header2">Home Team</th>
@@ -24,10 +24,10 @@
                                     width="26px">
                             </td>
                             <td style="text-align:center">
-                                <input type="number" min="0" name="homeScore_{{this.fixture.id}}" class="score-pred"
+                                <input type="number" min="0" name="homeScore_{{this.fixture.id}}" class="score-pred" aria-label="{{this.teams.home.name}} goals"
                                     data-team="{{this.teams.home.id}}" data-opponent="{{this.teams.away.id}}">
                                 -
-                                <input type="number" min="0" name="awayScore_{{this.fixture.id}}" class="score-pred"
+                                <input type="number" min="0" name="awayScore_{{this.fixture.id}}" class="score-pred" aria-label="{{this.teams.away.name}} goals"
                                     data-team="{{this.teams.away.id}}" data-opponent="{{this.teams.home.id}}">
                             </td>
 

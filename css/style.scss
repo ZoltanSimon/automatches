@@ -1,3 +1,4 @@
+@use 'sass:meta';
 @use 'tokens' as *;
 @use 'brand' as *;
 
@@ -19,6 +20,7 @@ $rating-tones: (
 
 :root {
   --gf-stripe: 56px;
+  @include custom-properties;
 }
 
 @media (max-width: 600px) {
@@ -255,6 +257,14 @@ td img {
 .world-cup-group-table,
 .world-cup-group-matches-table {
   margin-bottom: 10px;
+}
+
+.world-cup-group-table {
+  .wc-rank { padding: 6px; text-align: center; font-weight: bold; }
+  .wc-logo { width: 36px; padding: 2px; text-align: center; }
+  .wc-team { border-left-style: hidden; padding: 2px; }
+  .wc-num { padding: 4px; text-align: center; }
+  .wc-points { font-weight: bold; }
 }
 
 table,
@@ -523,376 +533,20 @@ footer {
   }
 }
 
+.wiki-info__line {
+  display: block;
+
+  & + & {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba($light-blue, 0.35);
+  }
+}
+
 .wiki-info:hover .wiki-info__popup,
 .wiki-info:focus-within .wiki-info__popup,
 .wiki-info.is-open .wiki-info__popup {
   display: block;
-}
-
-.sortable {
-  cursor: pointer;
-  position: relative;
-}
-
-.sortable .sort-indicator::after {
-  content: "▼";
-  display: inline-block;
-  font-size: 10px;
-  color: #666;
-  margin-top: 0px;
-}
-
-#top-team-list .sortable .sort-indicator::after {
-  margin-top: -4px;
-}
-
-#top-team-list .sortable.has-stat-filter-trigger .sort-indicator::after {
-  margin-top: 0;
-}
-
-.sortable.asc .sort-indicator::after {
-  content: "▲";
-  color: $lightest-blue;
-}
-
-.sortable.desc .sort-indicator::after {
-  content: "▼";
-  color: $lightest-blue;
-}
-
-.sortable:hover {
-  background-color: $blue;
-}
-
-.sortable.has-stat-filter-trigger {
-  padding-right: 2px;
-  padding-bottom: 18px;
-}
-
-.stat-filter-trigger {
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  min-width: 18px;
-  width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  border: 1px solid rgba($lightest-blue, 0.55);
-  border-radius: 0 4px 4px 0;
-  background: rgba($lightest-blue, 0.16);
-  color: $lightest-blue;
-  opacity: 0.45;
-  padding: 0;
-
-  &::before {
-    content: "";
-    width: 12px;
-    height: 12px;
-    background-color: currentColor;
-    -webkit-mask: $filter-icon-mask center / contain no-repeat;
-    mask: $filter-icon-mask center / contain no-repeat;
-  }
-
-  // Bigger hit area than the 18px icon box; it extends right and down, away from the sort arrow.
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -6px -8px -8px 0;
-  }
-}
-
-@media (hover: none) {
-  // No hover on touch screens: keep filter and sort controls visible.
-  .stat-filter-trigger,
-  .sortable.has-stat-filter-trigger .sort-indicator {
-    opacity: 0.85;
-  }
-}
-
-.sortable.has-stat-filter-trigger .sort-indicator {
-  position: absolute;
-  left: calc(50% - 18px);
-  bottom: 2px;
-  width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  box-sizing: border-box;
-  border: 1px solid rgba($lightest-blue, 0.55);
-  border-right: 0;
-  border-radius: 4px 0 0 4px;
-  background: rgba($lightest-blue, 0.16);
-  color: $lightest-blue;
-  opacity: 0.45;
-}
-
-.sortable.has-stat-filter-trigger .sort-indicator::after {
-  color: inherit;
-  margin-top: 0;
-  line-height: 1;
-}
-
-.sortable:hover .stat-filter-trigger,
-.sortable:focus-within .stat-filter-trigger,
-.sortable.has-stat-filter-trigger:hover .sort-indicator,
-.sortable.has-stat-filter-trigger:focus-within .sort-indicator {
-  opacity: 1;
-}
-
-.stat-filter-trigger.active,
-.sortable.asc.has-stat-filter-trigger .sort-indicator,
-.sortable.desc.has-stat-filter-trigger .sort-indicator {
-  opacity: 1;
-  background: $light-blue;
-  color: $dark-blue;
-}
-
-.stat-filter-popover {
-  position: fixed;
-  z-index: 1000;
-  width: 280px;
-  padding: 12px;
-  border: 1px solid rgba($light-blue, 0.55);
-  border-radius: 4px;
-  background: $dark-blue;
-  color: $lightest-blue;
-  box-shadow: 0 18px 36px rgba($dark-blue, 0.28);
-
-  [hidden] {
-    display: none !important;
-  }
-
-  &--positions {
-    width: 360px;
-  }
-
-  &--nations {
-    width: 320px;
-  }
-}
-
-.stat-filter-popover__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.stat-filter-popover__title {
-  line-height: 1.2;
-}
-
-.stat-filter-popover__close {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.stat-filter-popover__field {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 10px;
-  font-size: 12px;
-
-  span {
-    font-weight: 600;
-  }
-
-  select,
-  input {
-    width: 100%;
-    border: 1px solid rgba($lightest-blue, 0.22);
-    border-radius: 4px;
-    padding: 6px 8px;
-    background: $lightest-blue;
-    color: $dark-blue;
-    box-sizing: border-box;
-  }
-}
-
-.stat-filter-popover__range {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.stat-filter-popover__positions {
-  margin-bottom: 10px;
-}
-
-.stat-filter-popover__position-list {
-  display: grid;
-  gap: 10px;
-  max-height: min(360px, calc(100vh - 160px));
-  overflow-y: auto;
-}
-
-.position-group {
-  display: grid;
-  gap: 6px;
-}
-
-.position-group__title {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: $lightest-blue;
-  cursor: pointer;
-  padding: 0 0 2px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  text-align: left;
-  text-transform: uppercase;
-  box-sizing: border-box;
-
-  &:hover,
-  &:focus-visible {
-    color: $light-blue;
-    border-bottom-color: currentColor;
-  }
-
-  &.selected-group {
-    color: $red;
-    border-bottom-color: $red;
-  }
-}
-
-.position-group__options {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-  gap: 6px;
-}
-
-.position-option {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  border: 1px solid $lightest-blue;
-  border-radius: 4px;
-  background: $lightest-blue;
-  color: $dark-blue;
-  cursor: pointer;
-  padding: 4px 6px;
-  font-size: 13px;
-  font-weight: 700;
-  box-sizing: border-box;
-
-  &.selected-position {
-    border: 4px solid $red;
-    padding: 1px 3px;
-  }
-}
-
-.stat-filter-popover__nation-input {
-  width: 100%;
-  height: 36px;
-  border: 1px solid rgba($light-blue, 0.7);
-  border-radius: 4px;
-  padding: 0 12px;
-  margin-bottom: 8px;
-  font-size: 15px;
-  font-family: "Source Sans 3", sans-serif;
-  box-sizing: border-box;
-
-  &:focus {
-    border-color: $light-blue;
-  }
-}
-
-.stat-filter-popover__nation-list {
-  display: flex;
-  flex-direction: column;
-  max-height: 360px;
-  overflow-y: auto;
-}
-
-.nation-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid rgba($dark-blue, 0.16);
-  background: $lightest-blue;
-  color: $dark-blue;
-  cursor: pointer;
-  padding: 7px 8px;
-  font-size: 16px;
-  font-weight: 700;
-  text-align: left;
-  box-sizing: border-box;
-
-  &:hover,
-  &:focus-visible,
-  &.selected-nation {
-    background: rgba($light-blue, 0.45);
-  }
-
-  &.selected-nation {
-    box-shadow: inset 0 0 0 2px $red;
-  }
-
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-
-.nation-option__flag {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.stat-filter-popover__nation-empty {
-  padding: 10px 8px;
-  color: $lightest-blue;
-  font-weight: 700;
-}
-
-.stat-filter-popover__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.stat-filter-popover__button {
-  border: 0;
-  border-radius: 8px;
-  padding: 6px 10px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.stat-filter-popover__button--ghost {
-  background: rgba($lightest-blue, 0.16);
-  color: $lightest-blue;
-}
-
-.stat-filter-popover__button--primary {
-  background: $light-blue;
-  color: $dark-blue;
-}
-
-.sort-indicator {
-  text-align: center;
 }
 
 .sub-header {
@@ -950,12 +604,6 @@ footer {
 }
 
 @media (max-width: 900px) {
-  .stat-filter-popover,
-  .stat-filter-popover--positions,
-  .stat-filter-popover--nations {
-    width: min(360px, calc(100vw - 16px));
-  }
-
   .home-page-layout-grid {
     grid-template-columns: 1fr;
   }
@@ -1658,43 +1306,6 @@ footer {
   }
 }
 
-// Wide player tables (Top Players page): the photo and name stay put while the stats scroll.
-@media (max-width: 980px) {
-  #player-list-table:not(.player-list-compact) {
-    tbody td:nth-child(1),
-    tbody td:nth-child(2),
-    thead th:first-child {
-      position: sticky;
-      z-index: 2;
-      background-color: inherit;
-    }
-
-    thead th:first-child {
-      left: 0;
-      background-color: $dark-blue;
-    }
-
-    tbody td:nth-child(1) {
-      left: 0;
-    }
-
-    tbody td:nth-child(2) {
-      left: 44px;
-      box-shadow: 1px 0 0 $border;
-    }
-
-    tbody tr td:nth-child(1),
-    tbody tr td:nth-child(2) {
-      background-color: $surface;
-    }
-
-    tbody tr:nth-child(even) td:nth-child(1),
-    tbody tr:nth-child(even) td:nth-child(2) {
-      background-color: $surface-alt;
-    }
-  }
-}
-
 // Match lists
 .match-list-controls {
   display: flex;
@@ -1706,7 +1317,7 @@ footer {
 }
 
 // Keep the "Matches on Day" / "Matches" header row compact.
-#match-list .main-table-header th {
+#match-list thead .main-table-header:first-child > * {
   padding-block: 4px;
 }
 
@@ -1902,8 +1513,7 @@ footer {
   }
 }
 
-.active-view-chip__remove,
-.active-view-clear {
+.active-view-chip__remove {
   border: 0;
   background: transparent;
   color: $dark-blue;
@@ -1927,21 +1537,6 @@ footer {
   &:focus-visible {
     background: $red;
     color: $lightest-blue;
-  }
-}
-
-.active-view-clear {
-  margin-left: auto;
-  padding: 6px 8px;
-  min-height: 44px;
-  font-size: 15px;
-  font-weight: 700;
-  color: $lightest-blue;
-  text-decoration: underline;
-
-  &:hover,
-  &:focus-visible {
-    text-decoration: underline;
   }
 }
 
@@ -2029,6 +1624,11 @@ footer {
 }
 
 // Form squares carry the letter too, so the result is readable without colour.
+// Team list form column: badges sit edge to edge in the cell.
+.team-form-cell {
+  padding: 0;
+}
+
 .form-indicator,
 .form-key {
   display: inline-flex;
@@ -2124,21 +1724,6 @@ td[data-stat="form"] > div {
   min-width: 32px;
 }
 
-.list-header.sortable {
-  vertical-align: middle;
-}
-
-.list-header.sortable > svg,
-.list-header.sortable > .sort-indicator,
-.list-header.sortable > span {
-  vertical-align: middle;
-}
-
-.list-header.sortable > svg {
-  display: inline-block;
-  margin: 0 auto;
-}
-
 .top-row {
   border-bottom: 1px solid black;
 }
@@ -2157,33 +1742,6 @@ td[data-stat="form"] > div {
     padding-right: 4px;
   }
 
-  // Filter button sits inline at the right of the header instead of in a row below it.
-  th.has-stat-filter-trigger {
-    position: relative;
-    padding-bottom: 4px;
-    padding-right: 24px;
-  }
-
-  .stat-filter-trigger {
-    left: auto;
-    right: 3px;
-    top: 50%;
-    bottom: auto;
-    transform: translateY(-50%);
-    border-radius: 4px;
-  }
-
-  th:hover .stat-filter-trigger,
-  th:focus-within .stat-filter-trigger {
-    opacity: 1;
-  }
-
-  // No sort arrows here: the sorted column is marked by its header instead.
-  th.sortable.asc,
-  th.sortable.desc {
-    background-color: $blue;
-    box-shadow: inset 0 -2px 0 $lightest-blue;
-  }
 }
 
 #stats-filter-side,
@@ -2369,82 +1927,20 @@ td[data-stat="form"] > div {
   min-width: 90px;
 }
 
-// Transfers page: sortable headers with the filter button inline at the right, as on Top Teams.
-#player-transfer-table {
-  th.sortable {
-    white-space: nowrap;
-  }
-
-  th.has-stat-filter-trigger {
-    position: relative;
-    padding-bottom: 4px;
-    padding-right: 26px;
-  }
-
-  .stat-filter-trigger {
-    left: auto;
-    right: 3px;
-    top: 50%;
-    bottom: auto;
-    transform: translateY(-50%);
-    border-radius: 4px;
-  }
-
-  th:hover .stat-filter-trigger,
-  th:focus-within .stat-filter-trigger {
-    opacity: 1;
-  }
-
-  // Arrow only on the sorted column, next to the label.
-  .sortable.has-stat-filter-trigger .sort-indicator {
-    position: static;
-    width: auto;
-    height: auto;
-    margin-left: 4px;
-    border: 0;
-    background: none;
-    opacity: 1;
-  }
-
-  th.sortable:not(.asc):not(.desc) .sort-indicator {
-    display: none;
-  }
-
-  th.sortable.asc,
-  th.sortable.desc {
-    background-color: $blue;
-    box-shadow: inset 0 -2px 0 $lightest-blue;
-  }
-}
-
-.transfer-results-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-size: 14px;
-  color: $ink-muted;
-}
-
-.transfer-results-count {
-  font-weight: 600;
-}
-
-.transfer-clear-filters {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: $blue;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 .logo-picture {
   width: 36px;
+}
+
+// Competition breakdown tables (team and player pages): logo and name read as one cell.
+.comp-logo-cell {
+  width: 36px;
+  padding: 2px;
+  text-align: center;
+  border-right: 0;
+}
+
+.comp-name-cell {
+  border-left-style: hidden;
 }
 
 .team-competition-table .logo-picture,
@@ -2598,6 +2094,13 @@ td[data-stat="form"] > div {
 
   .team-players-scope {
     text-align: center;
+  }
+
+  .team-players-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
   }
 
   // Beats the narrow-screen `.rectangle .more-link` rule that moves buttons to column 2.
@@ -4625,3 +4128,6 @@ $rating-box-height: 24px;
     }
   }
 }
+
+// Shared data-table look. Loaded last so it wins over the older per-table rules.
+@include meta.load-css('data-table');

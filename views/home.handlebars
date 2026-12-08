@@ -1,4 +1,4 @@
-<script type="module" src="/controllers/home.js"></script>
+<script type="module" src="{{{asset "/controllers/home.js"}}}"></script>
 
 <div class="home-intro">
   <h1 class="home-intro__title">Football stats beyond the score</h1>
@@ -19,7 +19,7 @@
 
   <div class="rectangle" id="rectangle1">
     {{> rect-header title="Top Players" link="/top-players" moreLabel="All players" leagues=leagues selectedLeagues=selectedPLeagues
-    leaguepar="pleague" wikiInfo="Top players in the selected leagues, ranked by goals, assists, non-penalty goals and ratings. Header icons are explained on the" }}
+    leaguepar="pleague" wikiInfo="Top players in the selected leagues, ranked by goals, assists, non-penalty goals and ratings. Header icons are explained on the" filterHelp=true }}
     <div id="player-list" class="table-container">
       {{> player-list-table big=false}}
     </div>
@@ -28,7 +28,7 @@
 
   <div class="rectangle" id="rectangle2">
     {{> rect-header title="Top Teams" link="/top-teams" moreLabel="All teams" leaguepar="tleague" leagues=leagues
-    selectedLeagues=selectedTLeagues wikiInfo="Ranked by recent form, with club Elo (last five seasons) as the tie-breaker. Elo is explained on the" wikiArticle="elo-ratings" }}
+    selectedLeagues=selectedTLeagues wikiInfo="Ranked by recent form, with club Elo (last five seasons) as the tie-breaker. Elo is explained on the" wikiArticle="elo-ratings" filterHelp=true }}
     <div id="top-team-list" class="table-container">
       {{> team-list-table big=false}}
     </div>
@@ -38,7 +38,7 @@
   <div class="rectangle" id="rectangle4">
     {{> rect-header title=(concat standingsTitle " - Standings") titleLogoId=selectedSLeague titleLogoAlt=standingsTitle
     link=standingsLink moreLabel="Full table" leagues=leagues selectedLeagues=selectedSLeague
-    leaguepar="sleague" wikiInfo="xPts: the points a team deserved from its chances (xG), not the final score. Explained on the" wikiArticle="expected-points" }}
+    leaguepar="sleague" wikiInfo="xPts: the points a team deserved from its chances (xG), not the final score. Explained on the" wikiArticle="expected-points" filterHelp=true }}
     <div id="standings" class="table-container">
       {{> standings }}
     </div>
@@ -46,7 +46,7 @@
 
   <div class="rectangle" id="rectangle6">
     {{> rect-header title="Latest Transfers" link="/transfers" moreLabel="All transfers" leagues=leagues selectedLeagues=selectedLeagues
-    leaguepar="league"}}
+    leaguepar="league" filterHelp=true}}
     <div id="player-transfers" class="table-container">
       {{> player-transfer latestTransfers=latestTransfers}}
     </div>

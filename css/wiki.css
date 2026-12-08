@@ -372,9 +372,12 @@
   border-bottom: 1px solid rgba(29, 53, 87, 0.18);
 }
 .wiki-body table th {
-  color: #fff;
-  background: #1d3557;
+  color: var(--dt-head-fg, #fff);
+  background: var(--dt-head-bg, #1d3557);
+  font-family: var(--gf-font, inherit);
+  font-size: var(--dt-font-size, 15px);
   font-weight: 700;
+  line-height: 1.2;
 }
 .wiki-body table th:first-child {
   border-top-left-radius: 6px;

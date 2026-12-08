@@ -1,124 +1,135 @@
-import { sortTable } from "../common-functions.js";
-import { leagueStandings } from "../components/league-standings.js";
+// UCL last-round simulator: predicted scores update the live standings and the
+// play-off bracket. The standings table uses the shared table system
+// (components/table) for sorting and filtering; "#" is always the official
+// position (points, then goal difference), whatever the table is sorted by.
+import { standingsFromTeamList } from "../components/league-standings.js";
+import { createDataTable } from "../components/table/data-table.js";
 
-// Helper: Apply background colors based on league position
-const applyZoneStyles = (table) => {
-  if (!table) return;
-  const rows = table.rows;
-  for (let i = 1; i < rows.length; i++) {
-    let color = "#f1faee"; // Default
-    if (i <= 8)
-      color = "#457B9D"; // Promotion/Top Zone
-    else if (i <= 24) color = "#a8dadc"; // Play-off Zone
-    
-    rows[i].style.backgroundColor = color;
-    
-    // Make text white for first 8 rows
-    if (i <= 8) {
-      rows[i].style.color = "white";
-    } else {
-        rows[i].style.color = "black";
+const LEAGUE_ID = 2;
+const TOP_ZONE = 8;
+const PLAYOFF_ZONE = 24;
+const NUMBER_COLUMNS = [
+  ["wins", "W", "Won"],
+  ["draws", "D", "Drawn"],
+  ["losses", "L", "Lost"],
+  ["gf", "GF", "Goals for"],
+  ["ga", "GA", "Goals against"],
+  ["gd", "GD", "Goal difference"],
+  ["points", "Pts", "Points"],
+];
+
+// Ordered by points, then goal difference.
+const baseStandings = await standingsFromTeamList(LEAGUE_ID);
+
+function outcome(scored, conceded) {
+  return {
+    wins: scored > conceded ? 1 : 0,
+    draws: scored === conceded ? 1 : 0,
+    losses: scored < conceded ? 1 : 0,
+    gf: scored,
+    ga: conceded,
+    points: scored > conceded ? 3 : scored === conceded ? 1 : 0,
+  };
+}
+
+// A match counts once either score has been typed in; the other side is then 0.
+function predictedResults() {
+  const results = new Map();
+  document.querySelectorAll("#matches tbody tr").forEach((row) => {
+    const [homeInput, awayInput] = row.querySelectorAll(".score-pred");
+    if (!homeInput || !awayInput || (homeInput.value === "" && awayInput.value === "")) {
+      return;
     }
-  }
-};
-
-// Helper: Update Rank Numbers
-const updateRanks = (table) => {
-  table.querySelectorAll("tbody tr").forEach((row, index) => {
-    row.cells[0].textContent = index + 1;
+    const home = Number.parseInt(homeInput.value, 10) || 0;
+    const away = Number.parseInt(awayInput.value, 10) || 0;
+    results.set(homeInput.dataset.team, outcome(home, away));
+    results.set(awayInput.dataset.team, outcome(away, home));
   });
-};
+  return results;
+}
 
-let currentStandings = await leagueStandings(2);
-const table = document.getElementById("league-standings");
+function currentStandings() {
+  const results = predictedResults();
+  return baseStandings
+    .map((team) => {
+      const result = results.get(String(team.id)) || outcome(0, 0);
+      const played = results.has(String(team.id));
+      const gf = team.total.goals + (played ? result.gf : 0);
+      const ga = team.total.goalsAgainst + (played ? result.ga : 0);
+      return {
+        id: team.id,
+        name: team.name,
+        wins: team.wins + (played ? result.wins : 0),
+        draws: team.draws + (played ? result.draws : 0),
+        losses: team.losses + (played ? result.losses : 0),
+        gf,
+        ga,
+        gd: gf - ga,
+        points: team.total.points + (played ? result.points : 0),
+      };
+    })
+    .sort((a, b) => b.points - a.points || b.gd - a.gd)
+    .map((team, index) => ({ ...team, rank: index + 1 }));
+}
+
+function zoneClass(rank) {
+  if (rank <= TOP_ZONE) return "ucl-zone-top";
+  if (rank <= PLAYOFF_ZONE) return "ucl-zone-playoff";
+  return "ucl-zone-out";
+}
+
+function renderStandingsTable(standings) {
+  const escape = (text) => String(text).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+  const headers = NUMBER_COLUMNS.map(([key, short, label]) => (
+    `<th class="list-header" data-key="${key}" data-type="number" data-label="${label}" title="${label}">${short}</th>`
+  )).join("");
+  const rows = standings.map((team) => `
+    <tr data-id="${team.id}" class="${zoneClass(team.rank)}">
+      <td class="ucl-rank" data-cell="rank">${team.rank}</td>
+      <td class="ucl-logo"><img src="/images/logos/${team.id}.png" alt="" width="30" height="30" class="logo-picture" /></td>
+      <td class="ucl-team">${escape(team.name)}</td>
+      ${NUMBER_COLUMNS.map(([key]) => `<td class="center-td" data-cell="${key}">${team[key]}</td>`).join("")}
+    </tr>`).join("");
+
+  document.getElementById("standings").innerHTML = `
+    <div class="table-container">
+      <table class="gf-table ucl-standings" id="league-standings" data-dt="teams" data-dt-manual>
+        <thead>
+          <tr class="main-table-header">
+            <th class="list-header" data-key="rank" data-type="number" data-first-dir="asc" data-label="Position">#</th>
+            <th class="list-header" colspan="2" data-key="team" data-type="text" data-label="Team" data-sticky>Team</th>
+            ${headers}
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  return document.getElementById("league-standings");
+}
+
+const initialStandings = currentStandings();
+const table = renderStandingsTable(initialStandings);
+const standingsTable = createDataTable(table, { noun: "teams", defaultSort: [{ key: "rank", dir: "asc" }] });
+
+// Writes the new numbers into the rows, then lets the table re-sort/re-filter.
+function updateStandings() {
+  const standings = currentStandings();
+  standings.forEach((team) => {
+    const row = table.querySelector(`tr[data-id="${team.id}"]`);
+    if (!row) return;
+    row.className = zoneClass(team.rank);
+    ["rank", ...NUMBER_COLUMNS.map(([key]) => key)].forEach((key) => {
+      row.querySelector(`[data-cell="${key}"]`).textContent = team[key];
+    });
+  });
+  standingsTable.refresh();
+  updateBracket(standings);
+}
 
 document.querySelectorAll(".score-pred").forEach((input) => {
-  input.addEventListener("input", () => {
-    const teamId = input.dataset.team;
-    const opponentId = input.dataset.opponent;
-
-    const teamScore = parseInt(input.value) || 0;
-    const opponentInput = document.querySelector(
-      `input[data-team="${opponentId}"][data-opponent="${teamId}"]`,
-    );
-    const opponentScore = parseInt(opponentInput?.value) || 0;
-
-    const teamData = currentStandings.find((t) => t.id === parseInt(teamId));
-    const opponentData = currentStandings.find(
-      (t) => t.id === parseInt(opponentId),
-    );
-
-    const teamRow = document.querySelector(`tr[data-id="${teamId}"]`);
-    const opponentRow = document.querySelector(`tr[data-id="${opponentId}"]`);
-
-    if (teamData && opponentData && teamRow && opponentRow) {
-      // Calculate Match Results
-      const teamRes =
-        teamScore > opponentScore
-          ? { pts: 3, w: 1, d: 0, l: 0 }
-          : teamScore < opponentScore
-            ? { pts: 0, w: 0, d: 0, l: 1 }
-            : { pts: 1, w: 0, d: 1, l: 0 };
-
-      const oppRes = {
-        pts: teamRes.pts === 3 ? 0 : teamRes.pts === 0 ? 3 : 1,
-        w: teamRes.l,
-        d: teamRes.d,
-        l: teamRes.w,
-      };
-
-      // Update Home Team Cells (using index based on your current structure)
-      teamRow.cells[3].textContent = teamData.wins + teamRes.w; // Wins
-      teamRow.cells[4].textContent = teamData.draws + teamRes.d; // Draws
-      teamRow.cells[5].textContent = teamData.losses + teamRes.l; // Losses
-      teamRow.cells[6].textContent = teamData.total.goals + teamScore; // GF
-      teamRow.cells[7].textContent =
-        teamData.total.goalsAgainst + opponentScore; // GA
-      teamRow.cells[8].textContent = teamData.total.points + teamRes.pts; // Pts
-
-      // Update Away Team Cells
-      opponentRow.cells[3].textContent = opponentData.wins + oppRes.w;
-      opponentRow.cells[4].textContent = opponentData.draws + oppRes.d;
-      opponentRow.cells[5].textContent = opponentData.losses + oppRes.l;
-      opponentRow.cells[6].textContent =
-        opponentData.total.goals + opponentScore;
-      opponentRow.cells[7].textContent =
-        opponentData.total.goalsAgainst + teamScore;
-      opponentRow.cells[8].textContent = opponentData.total.points + oppRes.pts;
-
-      // Sort and Refresh UI
-      sortTable(8, document.querySelector("th:nth-child(8)"), table, 1, 6, 7);
-      const sortedData = Array.from(table.querySelectorAll("tbody tr")).map(
-        (row) => ({
-          name: row.cells[2].innerText,
-          id: row.dataset.id,
-        }),
-      );
-      updateBracket(sortedData);
-      updateRanks(table);
-      applyZoneStyles(table);
-    }
-  });
+  input.addEventListener("input", updateStandings);
 });
 
-// Initial Table Cleanup and Formatting (Runs once on load)
-if (table) {
-  const headerRow = table.querySelector("thead tr");
-  if (headerRow) {
-    [8, 8, 2].forEach((idx) => headerRow.deleteCell(idx));
-    // Apply specific widths to stats columns
-    for (let i = 2; i <= 6; i++) {
-      if (headerRow.cells[i]) headerRow.cells[i].style.width = "30px";
-    }
-  }
-
-  table.querySelectorAll("tbody tr").forEach((row) => {
-    [9, 9, 3].forEach((idx) => row.deleteCell(idx));
-    row.cells[1].querySelector("img").style.width = "30px";
-  });
-
-  applyZoneStyles(table);
-}
 const updateBracket = (standings) => {
   const container = document.getElementById("left-bottom");
   if (!container) return;
@@ -183,4 +194,4 @@ const updateBracket = (standings) => {
   container.innerHTML = html;
 };
 
-updateBracket(currentStandings);
+updateBracket(initialStandings);

@@ -23,3 +23,25 @@ $focus-ring: $blue;
 $neutral: #6b7280;
 $caution: #ffeb3b;
 $input-border: #6b7c8d;
+
+// The same palette as CSS custom properties, so components (e.g. the tables in
+// _data-table.scss) take their colours from one place at runtime. A dark theme
+// would only need to redefine these. Emitted once, from style.scss.
+@mixin custom-properties {
+  --gf-navy: #{$dark-blue};
+  --gf-blue: #{$blue};
+  --gf-light-blue: #{$light-blue};
+  --gf-lightest-blue: #{$lightest-blue};
+  --gf-red: #{$red};
+  --gf-white: #{$white};
+  --gf-ink: #{$ink};
+  --gf-ink-muted: #{$ink-muted};
+  --gf-page-bg: #{$page-bg};
+  --gf-surface: #{$surface};
+  --gf-surface-alt: #{$surface-alt};
+  --gf-row-hover: #{$row-hover};
+  --gf-border: #{$border};
+  --gf-input-border: #{$input-border};
+  --gf-focus-ring: #{$focus-ring};
+  --gf-font: "Source Sans 3", Arial, sans-serif;
+}

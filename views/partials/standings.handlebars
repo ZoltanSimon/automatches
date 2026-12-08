@@ -1,21 +1,22 @@
-<table class="gf-table standings-table" id="league-standings">
+{{!-- Sort/filter UI: components/table (docs/tables.md). "No sort" is the official table order. --}}
+<table class="gf-table standings-table" id="league-standings" data-dt="teams">
   <thead>
     <tr class="main-table-header">
-      <th style="width:40px;" class="list-header">#</th>
-      <th style="width:274px;" class="list-header standings-team-header" colspan="2">Team</th>
-      <th style="width:44px;" class="list-header player-country" title="Played">P</th>
-      <th style="width:44px;" class="list-header col-opt" title="Won">W</th>
-      <th style="width:44px;" class="list-header col-opt" title="Drawn">D</th>
-      <th style="width:44px;" class="list-header col-opt" title="Lost">L</th>
-      <th style="width:80px;" class="list-header col-opt" title="Goals for : against">Goals</th>
-      <th style="width:44px;" class="list-header col-mobile" title="Goal difference">GD</th>
-      <th style="width:80px;" class="list-header col-opt" title="Expected goals for : against">xG</th>
+      <th style="width:40px;" class="list-header" data-key="rank" data-type="number" data-first-dir="asc" data-label="Position">#</th>
+      <th style="width:274px;" class="list-header standings-team-header" colspan="2" data-key="team" data-type="text" data-sticky>Team</th>
+      <th style="width:44px;" class="list-header player-country" title="Played" data-key="played" data-type="number">P</th>
+      <th style="width:44px;" class="list-header col-opt" title="Won" data-key="won" data-type="number">W</th>
+      <th style="width:44px;" class="list-header col-opt" title="Drawn" data-key="drawn" data-type="number">D</th>
+      <th style="width:44px;" class="list-header col-opt" title="Lost" data-key="lost" data-type="number">L</th>
+      <th style="width:80px;" class="list-header col-opt" title="Goals for : against" data-key="goals" data-type="number" data-label="Goals for">Goals</th>
+      <th style="width:44px;" class="list-header col-mobile" title="Goal difference" data-key="gd" data-type="number" data-label="Goal difference">GD</th>
+      <th style="width:80px;" class="list-header col-opt" title="Expected goals for : against" data-key="xg" data-type="number" data-label="xG for">xG</th>
       {{#if (anyTeamHasRating standings)}}
-      <th style="width:58px;" class="list-header col-opt" title="Average team rating (players with at least 22 minutes)">Rtg</th>
+      <th style="width:58px;" class="list-header col-opt" title="Average team rating (players with at least 22 minutes)" data-key="rating" data-type="number" data-label="Rating">Rtg</th>
       {{/if}}
-      <th class="form-column list-header" title="Last five matches">Form</th>
-      <th style="width:52px;" class="list-header" title="Points">Pts</th>
-      <th style="width:58px;" class="list-header col-opt" title="Expected points">xPts</th>
+      <th class="form-column list-header" title="Last five matches" data-key="form" data-type="number" data-label="Form points (last 5)">Form</th>
+      <th style="width:52px;" class="list-header" title="Points" data-key="points" data-type="number" data-label="Points">Pts</th>
+      <th style="width:58px;" class="list-header col-opt" title="Expected points" data-key="xpoints" data-type="number" data-label="Expected points">xPts</th>
     </tr>
   </thead>
   <tbody>
@@ -32,13 +33,13 @@
       <td class="center-td col-opt">{{thisTeam.wins}}</td>
       <td class="center-td col-opt">{{thisTeam.draws}}</td>
       <td class="center-td col-opt">{{thisTeam.losses}}</td>
-      <td class="center-td col-opt nowrap">{{thisTeam.total.goals}}&nbsp;:&nbsp;{{thisTeam.total.goalsAgainst}}</td>
+      <td class="center-td col-opt nowrap" data-v="{{thisTeam.total.goals}}">{{thisTeam.total.goals}}&nbsp;:&nbsp;{{thisTeam.total.goalsAgainst}}</td>
       <td class="center-td col-mobile">{{goalDifference thisTeam.total.goals thisTeam.total.goalsAgainst}}</td>
-      <td class="center-td col-opt nowrap"><i>{{thisTeam.total.xG}}&nbsp;:&nbsp;{{thisTeam.total.xGA}}</i></td>
+      <td class="center-td col-opt nowrap" data-v="{{thisTeam.total.xG}}"><i>{{thisTeam.total.xG}}&nbsp;:&nbsp;{{thisTeam.total.xGA}}</i></td>
       {{#if (anyTeamHasRating ../standings)}}
       <td class="center-td col-opt {{ratingClass thisTeam.total.avgRating}}">{{#if thisTeam.total.avgRating}}{{thisTeam.total.avgRating}}{{else}}—{{/if}}</td>
       {{/if}}
-      <td style="padding: 0px;" data-stat="form">
+      <td class="team-form-cell" data-stat="form" data-v="{{formPoints thisTeam.formArray}}">
         <div style="display: flex; align-items: center; height: 100%;">
           {{#each thisTeam.formArray as |form|}}
           <span class="form-indicator {{form}}">{{form}}</span>

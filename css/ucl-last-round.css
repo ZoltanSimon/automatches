@@ -249,5 +249,28 @@ td {
     font-size: 0.9rem;
   }
 }
-
-/*# sourceMappingURL=ucl-last-round.css.map */
+.ucl-standings .ucl-rank {
+  text-align: center;
+  font-weight: bold;
+}
+.ucl-standings .ucl-logo {
+  width: 32px;
+  padding: 2px;
+  text-align: center;
+  border-right: 0;
+}
+.ucl-standings .ucl-team {
+  border-left-style: hidden;
+}
+.ucl-standings tbody tr.ucl-zone-top {
+  background-color: var(--gf-blue);
+  color: var(--gf-white);
+}
+.ucl-standings tbody tr.ucl-zone-playoff {
+  background-color: var(--gf-light-blue);
+  color: var(--gf-ink);
+}
+.ucl-standings tbody tr.ucl-zone-out {
+  background-color: var(--gf-lightest-blue);
+  color: var(--gf-ink);
+}

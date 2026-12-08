@@ -13,6 +13,7 @@
     "backfill:fotmob": "node scripts/backfill-fotmob.js",
     "backfill:player-positions": "node --env-file-if-exists=.env scripts/backfill-player-positions.js",
     "build:wiki-diagrams": "node scripts/build-wiki-diagrams.js",
+    "build:css": "npx --yes sass@1.83.0 --no-source-map css/style.scss:css/style.css css/header.scss:css/header.css css/league.scss:css/league.css css/match-pitch.scss:css/match-pitch.css css/starting11-new.scss:css/starting11-new.css css/ucl-last-round.scss:css/ucl-last-round.css css/wiki.scss:css/wiki.css",
     "build:wiki-css": "npx --yes sass@1.83.0 --no-source-map css/wiki.scss css/wiki.css"
   },
   "author": "Zoltan Simon",

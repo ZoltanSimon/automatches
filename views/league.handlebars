@@ -1,4 +1,4 @@
-<script type="module" src="/controllers/league.js"></script>
+<script type="module" src="{{{asset "/controllers/league.js"}}}"></script>
 <link rel="stylesheet" href="{{{asset "/css/league.css"}}}" />
 
 <div class="container">
@@ -54,12 +54,13 @@
     <span hidden id="league-name"></span>
     <span hidden id="league-id"></span>
     <span hidden id="round-no"></span>
-    <div id="fixtures-info" class="table-container"></div>
-    {{> match-list-table}}
+    <div id="fixtures-info" class="table-container">
+      {{> match-list-table}}
+    </div>
   </div>
 
   <div class="rectangle" id="rectangle1">
-    {{> rect-header title="Top Players" link=(concat "/top-players?pleague=" leagueID) moreLabel="All players"}}
+    {{> rect-header title="Top Players" link=(concat "/top-players?pleague=" leagueID) moreLabel="All players" filterHelp=true}}
     <div id="player-list" class="table-container">
       {{> player-list-table big=false}}
     </div>

@@ -4,283 +4,19 @@ import { allTeamMatches, getTeamEloMonthSummary, summarizeTeamElo } from "./matc
 import { Team } from "../../classes/team.js";
 import { memoizeRegistryStat } from "./registry-stats.js";
 import { isFriendlyCompetition, isNeutralVenue } from "../lib/elo.js";
+import { defineColumns, queryRows, readState } from "../../shared/table/index.js";
+import { TEAM_COLUMNS, resolveLegacyTeamKey, specValue } from "../../shared/table-specs.js";
 
-const defaultTeamSortDirection = "desc";
-const validTeamSortStats = new Set([
-  "played",
-  "elo",
-  "avgRating",
-  "winPercentage",
-  "possession",
-  "goals",
-  "xG",
-  "corners",
-  "shotsOnGoal",
-  "fouls",
-  "yellowCards",
-  "redCards",
-  "offsides",
-]);
-const validTeamStatFilterOperators = new Set(["gte", "lte", "between", "eq", "neq"]);
-const simpleTeamStatReaders = {
-  played: (team) => team.played,
-  elo: (team) => team.elo,
-  avgRating: (team) => team.total?.avgRating,
-  winPercentage: (team) => team.total?.winPercentage,
-  possession: (team) => team.perGame?.possession,
-};
-const pairedTeamStatReaders = {
-  goals: { for: (team) => team.total?.goals, against: (team) => team.total?.goalsAgainst },
-  xG: { for: (team) => team.total?.xG, against: (team) => team.total?.xGA },
-  corners: { for: (team) => team.total?.corners, against: (team) => team.total?.cornersAgainst },
-  shotsOnGoal: { for: (team) => team.total?.shotsOnGoal, against: (team) => team.total?.shotsOnGoalAgainst },
-  fouls: { for: (team) => team.total?.fouls, against: (team) => team.total?.foulsAgainst },
-  yellowCards: { for: (team) => team.total?.yellowCards, against: (team) => team.total?.yellowCardsAgainst },
-  redCards: { for: (team) => team.total?.redCards, against: (team) => team.total?.redCardsAgainst },
-  offsides: { for: (team) => team.total?.offsides, against: (team) => team.total?.offsidesAgainst },
-};
-const teamColumnStatMap = new Map([
-  [8, { stat: "goals", isAgainst: false }],
-  [9, { stat: "goals", isAgainst: true }],
-  [10, { stat: "xG", isAgainst: false }],
-  [11, { stat: "xG", isAgainst: true }],
-  [12, { stat: "corners", isAgainst: false }],
-  [13, { stat: "corners", isAgainst: true }],
-  [14, { stat: "shotsOnGoal", isAgainst: false }],
-  [15, { stat: "shotsOnGoal", isAgainst: true }],
-  [16, { stat: "fouls", isAgainst: false }],
-  [17, { stat: "fouls", isAgainst: true }],
-  [18, { stat: "yellowCards", isAgainst: false }],
-  [19, { stat: "yellowCards", isAgainst: true }],
-  [20, { stat: "redCards", isAgainst: false }],
-  [21, { stat: "redCards", isAgainst: true }],
-  [22, { stat: "offsides", isAgainst: false }],
-  [23, { stat: "offsides", isAgainst: true }],
-]);
+// Top Teams is sorted and filtered on the server with the same functions and
+// column spec the browser tables use (shared/table, shared/table-specs.js).
+const TEAM_TABLE_COLUMNS = defineColumns(TEAM_COLUMNS).byKey;
 
-function normalizeTextValue(value) {
-  if (value === null || value === undefined) {
-    return null;
-  }
-
-  const normalized = String(value).trim();
-  return normalized.length ? normalized : null;
+function teamTableValue(team, key) {
+  return specValue(team, TEAM_TABLE_COLUMNS[key]);
 }
 
-function normalizeTeamSortDirection(direction) {
-  return String(direction || defaultTeamSortDirection).toLowerCase() === "asc" ? "asc" : "desc";
-}
-
-function normalizeTeamSortStat(stat) {
-  const normalized = normalizeTextValue(stat);
-  if (!normalized) {
-    return null;
-  }
-
-  return validTeamSortStats.has(normalized) ? normalized : null;
-}
-
-function toFiniteNumber(value) {
-  if (value === null || value === undefined || value === "") {
-    return Number.NaN;
-  }
-
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : Number.NaN;
-  }
-
-  const normalized = String(value).replace(/,/g, "").trim();
-  const parsed = Number.parseFloat(normalized);
-  return Number.isFinite(parsed) ? parsed : Number.NaN;
-}
-
-function parseColumnIndex(value) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function normalizeTeamStatFilter(inputFilter = {}) {
-  const stat = normalizeTeamSortStat(inputFilter.stat);
-  const operator = normalizeTextValue(inputFilter.operator);
-  const min = normalizeTextValue(inputFilter.min) || "";
-  const max = normalizeTextValue(inputFilter.max) || "";
-  const columnIndex = parseColumnIndex(inputFilter.columnIndex);
-
-  if (!stat || !operator || !validTeamStatFilterOperators.has(operator)) {
-    return null;
-  }
-
-  return {
-    stat,
-    operator,
-    min,
-    max,
-    value: normalizeTextValue(inputFilter.value) || (operator === "lte" ? (max || min) : min),
-    columnIndex,
-  };
-}
-
-function parseCompactTopTeamsStatFilters(serializedFilters) {
-  if (!serializedFilters) {
-    return [];
-  }
-
-  return serializedFilters
-    .split("|")
-    .map((segment) => {
-      const [stat = "", operator = "", min = "", max = "", columnIndex = ""] = segment.split("~");
-      return normalizeTeamStatFilter({ stat, operator, min, max, columnIndex });
-    })
-    .filter(Boolean);
-}
-
-function parseTopTeamsStatFilter(query = {}) {
-  return normalizeTeamStatFilter({
-    stat: query.tfilterStat,
-    operator: query.tfilterOperator,
-    min: query.tfilterMin,
-    max: query.tfilterMax,
-    columnIndex: query.tfilterColumn,
-  });
-}
-
-function parseTopTeamsStatFilters(query = {}) {
-  const serializedFilters = normalizeTextValue(query.tfilters);
-
-  if (serializedFilters) {
-    const compactFilters = parseCompactTopTeamsStatFilters(serializedFilters);
-    if (compactFilters.length) {
-      return compactFilters;
-    }
-
-    try {
-      const parsed = JSON.parse(serializedFilters);
-      const normalized = (Array.isArray(parsed) ? parsed : [parsed])
-        .map((filter) => normalizeTeamStatFilter(filter))
-        .filter(Boolean);
-
-      if (normalized.length) {
-        return normalized;
-      }
-    } catch (error) {
-      // fall back to legacy single-filter query fields
-    }
-  }
-
-  const legacyFilter = parseTopTeamsStatFilter(query);
-  return legacyFilter ? [legacyFilter] : [];
-}
-
-function normalizeSelectedTeamFilters(statFilters, statFilter) {
-  return Array.isArray(statFilters) && statFilters.length
-    ? statFilters
-    : statFilter?.stat
-      ? [statFilter]
-      : [];
-}
-
-function resolveAgainstFlag(stat, columnIndex) {
-  const index = parseColumnIndex(columnIndex);
-  if (index === null) {
-    return false;
-  }
-
-  const mapped = teamColumnStatMap.get(index);
-  if (!mapped || mapped.stat !== stat) {
-    return false;
-  }
-
-  return mapped.isAgainst;
-}
-
-function getTeamSortValue(team, sortStat, sortColumnIndex = null) {
-  const stat = normalizeTeamSortStat(sortStat);
-  if (!stat || !team) {
-    return Number.NaN;
-  }
-
-  const simpleReader = simpleTeamStatReaders[stat];
-  if (typeof simpleReader === "function") {
-    return toFiniteNumber(simpleReader(team));
-  }
-
-  const pairedReader = pairedTeamStatReaders[stat];
-  if (!pairedReader) {
-    return Number.NaN;
-  }
-
-  const isAgainst = resolveAgainstFlag(stat, sortColumnIndex);
-  const rawValue = isAgainst ? pairedReader.against(team) : pairedReader.for(team);
-  return toFiniteNumber(rawValue);
-}
-
-function matchesTeamStatFilter(team, filter) {
-  if (!filter?.stat || !filter.operator) {
-    return true;
-  }
-
-  const value = getTeamSortValue(team, filter.stat, filter.columnIndex);
-  if (!Number.isFinite(value)) {
-    return false;
-  }
-
-  const min = Number.parseFloat(filter.min);
-  const max = Number.parseFloat(filter.max);
-  const target = Number.parseFloat(filter.value ?? filter.min ?? filter.max);
-
-  switch (filter.operator) {
-    case "gte":
-      return Number.isFinite(min) && value >= min;
-    case "lte":
-      return Number.isFinite(max) ? value <= max : Number.isFinite(min) && value <= min;
-    case "between": {
-      if (!Number.isFinite(min) || !Number.isFinite(max)) {
-        return false;
-      }
-
-      const lower = Math.min(min, max);
-      const upper = Math.max(min, max);
-      return value >= lower && value <= upper;
-    }
-    case "eq":
-      return Number.isFinite(target) && value === target;
-    case "neq":
-      return Number.isFinite(target) && value !== target;
-    default:
-      return true;
-  }
-}
-
-function sortTeamsByStat(teams, sortStat, sortDirection = defaultTeamSortDirection, sortColumnIndex = null) {
-  const stat = normalizeTeamSortStat(sortStat);
-  if (!stat) {
-    return teams;
-  }
-
-  const direction = normalizeTeamSortDirection(sortDirection);
-
-  return [...teams].sort((a, b) => {
-    const valueA = getTeamSortValue(a, stat, sortColumnIndex);
-    const valueB = getTeamSortValue(b, stat, sortColumnIndex);
-
-    if (!Number.isFinite(valueA) && !Number.isFinite(valueB)) {
-      return String(a?.name || "").localeCompare(String(b?.name || ""));
-    }
-
-    if (!Number.isFinite(valueA)) {
-      return 1;
-    }
-
-    if (!Number.isFinite(valueB)) {
-      return -1;
-    }
-
-    if (valueA === valueB) {
-      return String(a?.name || "").localeCompare(String(b?.name || ""));
-    }
-
-    return direction === "asc" ? valueA - valueB : valueB - valueA;
-  });
+export function readTeamTableState(query = {}) {
+  return readState(query, { prefix: "t", columns: TEAM_TABLE_COLUMNS, resolveLegacyKey: resolveLegacyTeamKey });
 }
 
 export function findOrCreateTeam(teams, teamData) {
@@ -465,15 +201,10 @@ function compareTopTeams(a, b) {
   return String(a?.name || "").localeCompare(String(b?.name || ""));
 }
 
+// Teams in ranking order (recent form, Elo, name); `tableState` applies the
+// table's sorts and filters on top (stable, so ties keep the ranking order).
 export function getTopTeams(registry, leagues, options = {}) {
-  const {
-    sortStat = null,
-    sortDirection = defaultTeamSortDirection,
-    sortColumnIndex = null,
-    statFilter = null,
-    statFilters = [],
-    eloByTeamId = null,
-  } = options;
+  const { tableState = null, eloByTeamId = null } = options;
   const leagueIds = Array.isArray(leagues)
     ? leagues.map((id) => Number(id)).filter(Number.isFinite)
     : [];
@@ -493,36 +224,25 @@ export function getTopTeams(registry, leagues, options = {}) {
   attachClubElo(thisToPTeams, eloByTeamId);
   thisToPTeams.sort(compareTopTeams);
 
-  const selectedStatFilters = normalizeSelectedTeamFilters(statFilters, statFilter);
-
-  const filteredTeams = selectedStatFilters.length
-    ? thisToPTeams.filter((team) => selectedStatFilters.every((filter) => matchesTeamStatFilter(team, filter)))
+  return tableState
+    ? queryRows(thisToPTeams, tableState, { getValue: teamTableValue, columns: TEAM_TABLE_COLUMNS })
     : thisToPTeams;
-
-  return sortTeamsByStat(filteredTeams, sortStat, sortDirection, sortColumnIndex);
 }
 
-export function getTopTeamsPageData(registry, selectedLeague = [], query = {}, eloByTeamId = null) {
-  const selectedSortStat = normalizeTeamSortStat(query.tsort);
-  const selectedSortDirection = normalizeTeamSortDirection(query.tdir);
-  const selectedSortColumnIndex = parseColumnIndex(query.tcol);
-  const selectedStatFilters = parseTopTeamsStatFilters(query);
+// The teams table renders at most this many rows.
+const TOP_TEAMS_LIMIT = 150;
 
-  const teams = getTopTeams(registry, selectedLeague, {
-    sortStat: selectedSortStat,
-    sortDirection: selectedSortDirection,
-    sortColumnIndex: selectedSortColumnIndex,
-    statFilters: selectedStatFilters,
-    eloByTeamId,
-  });
+export function getTopTeamsPageData(registry, selectedLeague = [], query = {}, eloByTeamId = null) {
+  const tableState = readTeamTableState(query);
+  const isDefaultView = !tableState.sorts.length && !Object.keys(tableState.filters).length;
+  const teams = getTopTeams(registry, selectedLeague, { tableState, eloByTeamId });
+  const total = isDefaultView ? teams.length : getTopTeams(registry, selectedLeague, { eloByTeamId }).length;
 
   return {
-    teams,
-    selectedSortStat,
-    selectedSortDirection,
-    selectedSortColumnIndex,
-    selectedStatFilter: selectedStatFilters[0] || null,
-    selectedStatFilters,
+    teams: teams.slice(0, TOP_TEAMS_LIMIT),
+    tableState,
+    shownCount: Math.min(teams.length, TOP_TEAMS_LIMIT),
+    totalCount: total,
   };
 }
 

@@ -1,24 +1,25 @@
-<table class="gf-table preview-stats-table team-competition-table">
+{{!-- Sort/filter UI: components/table (docs/tables.md). --}}
+<table class="gf-table preview-stats-table team-competition-table" data-dt="competitions">
     <thead>
         <tr class="main-table-header">
-            <th colspan="2">Competition</th>
-            <th class="center-td" title="Matches played">Played</th>
-            <th class="center-td">Wins</th>
-            <th class="center-td">Goals</th>
-            <th class="center-td" title="Average team rating (players with at least 22 minutes)">Avg Rating</th>
+            <th colspan="2" data-key="competition" data-type="text">Competition</th>
+            <th class="center-td" title="Matches played" data-key="played" data-type="number">Played</th>
+            <th class="center-td" data-key="wins" data-type="number">Wins</th>
+            <th class="center-td" data-key="goals" data-type="number">Goals</th>
+            <th class="center-td" title="Average team rating (players with at least 22 minutes)" data-key="avgrating" data-type="number" data-label="Avg rating">Avg Rating</th>
         </tr>
     </thead>
     <tbody>
         {{#each leagueBreakdown}}
         <tr>
-            <td style="width:36px; padding: 2px; text-align: center; border-right: 0;">
+            <td class="comp-logo-cell">
                 <a href="{{leagueUrl this.id}}" tabindex="-1" aria-hidden="true"><img src="/images/competitions/{{this.id}}.png" class="logo-picture" alt="" width="36" height="36" loading="lazy" /></a>
             </td>
-            <td style="border-left-style: hidden;"><a class="cell-link" href="{{leagueUrl this.id}}">{{this.name}}</a></td>
-            <td style="text-align: center;">{{this.played}}</td>
-            <td style="text-align: center;">{{this.wins}}</td>
-            <td style="text-align: center;">{{this.goals}}</td>
-            <td style="text-align: center;" class="{{ratingClass this.avgRating}}">{{#if this.avgRating}}{{this.avgRating}}{{else}}—{{/if}}</td>
+            <td class="comp-name-cell"><a class="cell-link" href="{{leagueUrl this.id}}">{{this.name}}</a></td>
+            <td class="center-td">{{this.played}}</td>
+            <td class="center-td">{{this.wins}}</td>
+            <td class="center-td">{{this.goals}}</td>
+            <td class="center-td {{ratingClass this.avgRating}}">{{#if this.avgRating}}{{this.avgRating}}{{else}}—{{/if}}</td>
         </tr>
         {{/each}}
     </tbody>

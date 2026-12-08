@@ -50,7 +50,7 @@ Say the home side finishes a match with **1.8 xG** and the away side with **0.9 
 
 Adding up the green cells gives the home side a 58.4% chance of winning, the blue cells a 22.9% chance of a draw, and the red cells an 18.5% chance of losing.
 
-| | Win | Draw | Loss | xPts |
+| Side | Win | Draw | Loss | xPts |
 |---|---|---|---|---|
 | Home (1.8 xG) | 58.4% | 22.9% | 18.5% | **1.98** |
 | Away (0.9 xG) | 18.5% | 22.9% | 58.4% | **0.78** |

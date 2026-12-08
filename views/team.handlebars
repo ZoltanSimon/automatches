@@ -1,5 +1,5 @@
-<script src="/controllers/refetch-ui.js"></script>
-<script type="module" src="/controllers/team.js"></script>
+<script src="{{{asset "/controllers/refetch-ui.js"}}}"></script>
+<script type="module" src="{{{asset "/controllers/team.js"}}}"></script>
 
 <div class="container">
     <div class="team-page-header team-page-header--team">
@@ -34,7 +34,7 @@
     </div>
     <div class="rectangle" id="team-statistics">
         {{> rect-header title="Statistics" hideExpand=true wikiInfo="How the average team rating is calculated:"
-        wikiArticle="average-team-rating"}}
+        wikiArticle="average-team-rating" filterHelp=true}}
         <div class="table-container" style="grid-column: 1 / 4; width: 100%;">
             {{> team-summary teamStats.[0] eloMonthChange=eloMonthChange}}
             {{> team-stats-table teamStats.[0]}}
@@ -42,7 +42,7 @@
         </div>
     </div>
         <div class="rectangle" id="team-transfers">
-        {{> rect-header title="Latest Transfers" link="/transfers" moreLabel="All transfers"}}
+        {{> rect-header title="Latest Transfers" link="/transfers" moreLabel="All transfers" filterHelp=true}}
         <div class="table-container" style="grid-column: 1 / 4; width: 100%;">
             {{> player-transfer latestTransfers=teamTransfers}}
         </div>
@@ -82,7 +82,10 @@
 
     <div class="rectangle team-players-rect">
         <div class="team-players-header">
-            <h2>Players</h2>
+            <div class="team-players-title">
+                <h2>Players</h2>
+                {{> wiki-info filters=true}}
+            </div>
             {{#if showAllPlayerStats}}
             <span class="team-players-scope">Showing all competitions</span>
             <a class="more-link more-button" href="{{teamUrl thisTeam.ID thisTeam.name}}">Show latest tournament</a>

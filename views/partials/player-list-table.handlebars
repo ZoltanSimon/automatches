@@ -1,181 +1,144 @@
+{{!-- Sort/filter UI: components/table (docs/tables.md). The big list is sorted and
+     filtered on the server (backend/services/players-service.js) with the same spec. --}}
 {{#if big}}
-<div id="active-view-bar" class="active-view-bar" hidden></div>
+{{!-- Which leagues the stats cover (components/league-chips.js); shown inside the table's bar. --}}
+<div id="active-view-bar" class="active-view-bar" data-dt-context hidden></div>
 {{/if}}
-<table class="gf-table{{#unless big}} player-list-compact{{/unless}}" id="player-list-table">
+<table class="gf-table{{#unless big}} player-list-compact{{/unless}}" id="player-list-table" data-dt="players" data-dt-spec="players"
+  {{#if big}}data-dt-mode="server" data-dt-prefix="p" data-dt-page-param="ppage" data-dt-default-sort="goals:desc" data-dt-total="{{playerCounts.shown}}" data-dt-all="{{playerCounts.total}}"{{/if}}>
   <thead>
     <tr class="main-table-header">
-      <th colspan="2" class="list-header" title="Player">Player</th>
-      <th class="list-header sortable player-pos-header" data-stat="nation" data-filter-type="nation" title="Nation">
+      <th colspan="2" class="list-header" title="Player" data-key="name" data-sticky>Player</th>
+      <th class="list-header player-pos-header" data-stat="nation" title="Nation"{{#if big}} data-options="player-nation-options"{{/if}}>
         Nat
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable player-pos-header" data-stat="position" data-filter-type="select" title="Position">
+      <th class="list-header player-pos-header" data-stat="position" title="Position"{{#if big}} data-options="player-position-options"{{/if}}>
         Pos
-        <span class="sort-indicator"></span>
       </th>
       {{#if big}}
-      <th class="list-header sortable player-pos-header" data-stat="secondaryPosition" data-filter-type="select" title="Secondary position">
+      <th class="list-header player-pos-header" data-stat="secondaryPosition" title="Secondary position" data-options="player-position-options">
         SecPos
-        <span class="sort-indicator"></span>
       </th>
       {{/if}}
-      <th width="50" class="list-header player-country player-team-header" title="Team"><span class="player-team-label">Team</span></th>
-      <th class="list-header sortable" data-stat="apps" title="Appearances">
+      <th width="50" class="list-header player-country player-team-header" title="Team" data-key="club"><span class="player-team-label">Team</span></th>
+      <th class="list-header" data-stat="apps" title="Appearances">
         {{> stat-icon name="apps"}}
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="goals" title="Goals">
+      <th class="list-header" data-stat="goals" title="Goals">
         {{> stat-icon name="goals"}}
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="npg" title="Non-penalty goals">
+      <th class="list-header" data-stat="npg" title="Non-penalty goals">
         NPG
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="assists" title="Assists">
+      <th class="list-header" data-stat="assists" title="Assists">
         {{> stat-icon name="assists"}}
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable corners" data-stat="ga" title="Goals + Assists">
+      <th class="list-header corners" data-stat="ga" title="Goals + Assists">
         {{> stat-icon name="ga"}}
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="gap90" title="Goals + Assists per 90 minutes">
+      <th class="list-header" data-stat="gap90" title="Goals + Assists per 90 minutes">
         <span class="big-played">GA/90</span>
         <span class="small-played">GA90</span>
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="avRating" title="Average rating">
+      <th class="list-header" data-stat="avRating" title="Average rating">
         {{> stat-icon name="rating"}}
-        <span class="sort-indicator"></span>
       </th>
       {{#if big}}
-      <th class="list-header sortable" data-stat="minutes" title="Minutes played">
+      <th class="list-header" data-stat="minutes" title="Minutes played">
         {{> stat-icon name="minutes"}}
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="starts" title="Starts">
+      <th class="list-header" data-stat="starts" title="Starts">
         Starts
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="substituteApps" title="Substitute appearances">
+      <th class="list-header" data-stat="substituteApps" title="Substitute appearances">
         Sub Apps
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="captainApps" title="Captain appearances">
+      <th class="list-header" data-stat="captainApps" title="Captain appearances">
         Captain
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="shirtNumbers" title="Shirt number">
+      <th class="list-header" data-stat="shirtNumbers" title="Shirt number">
         No.
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="pens" title="Penalties scored">
+      <th class="list-header" data-stat="pens" title="Penalties scored">
         {{> stat-icon name="pens"}}
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="penaltiesWon" title="Penalties won">
+      <th class="list-header" data-stat="penaltiesWon" title="Penalties won">
         Pens Won
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="penaltiesCommitted" title="Penalties committed">
+      <th class="list-header" data-stat="penaltiesCommitted" title="Penalties committed">
         Pens Com.
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="penaltiesMissed" title="Penalties missed">
-        {{> stat-icon name="penaltiesMissed"}} <span class="sort-indicator"></span>
+      <th class="list-header" data-stat="penaltiesMissed" title="Penalties missed">
+        {{> stat-icon name="penaltiesMissed"}}
       </th>
-      <th class="list-header sortable" data-stat="penaltiesSaved" title="Penalties saved">
+      <th class="list-header" data-stat="penaltiesSaved" title="Penalties saved">
         Pens Saved
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="shotsTotal" title="Total shots">
+      <th class="list-header" data-stat="shotsTotal" title="Total shots">
 Shots
-<span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="shotsOn" title="Shots on target">
+      <th class="list-header" data-stat="shotsOn" title="Shots on target">
         {{> stat-icon name="shotsOn"}}
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="offsides" title="Offsides">
+      <th class="list-header" data-stat="offsides" title="Offsides">
         Offsides
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="dribblesAttempts" title="Dribbles attempted">
+      <th class="list-header" data-stat="dribblesAttempts" title="Dribbles attempted">
         Dribbles
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="dribblesSucc" title="Successful dribbles">
+      <th class="list-header" data-stat="dribblesSucc" title="Successful dribbles">
         Drib. Succ
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="dribblesPast" title="Times dribbled past opponents">
+      <th class="list-header" data-stat="dribblesPast" title="Times dribbled past opponents">
         Drib. Past
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="duelsTotal" title="Total duels">
+      <th class="list-header" data-stat="duelsTotal" title="Total duels">
         Duels
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="duelsWon" title="Duels won">
+      <th class="list-header" data-stat="duelsWon" title="Duels won">
         Duels Won
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="keyPasses" title="Key passes">
+      <th class="list-header" data-stat="keyPasses" title="Key passes">
         Key Passes
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="passes" title="Passes">
+      <th class="list-header" data-stat="passes" title="Passes">
         Passes
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="passesAccurate" title="Accurate passes">
+      <th class="list-header" data-stat="passesAccurate" title="Accurate passes">
         Acc. Passes
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="passAccuracy" title="Pass accuracy">
+      <th class="list-header" data-stat="passAccuracy" title="Pass accuracy">
         Pass %
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="foulsAgainst" title="Fouls won">
+      <th class="list-header" data-stat="foulsAgainst" title="Fouls won">
         Fouled
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="foulsCommited" title="Fouls committed">
+      <th class="list-header" data-stat="foulsCommited" title="Fouls committed">
         Fouls
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="blocks" title="Blocks">
+      <th class="list-header" data-stat="blocks" title="Blocks">
         Blocks
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="interceptions" title="Interceptions">
+      <th class="list-header" data-stat="interceptions" title="Interceptions">
         Interc.
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="tackles" title="Tackles">
+      <th class="list-header" data-stat="tackles" title="Tackles">
         Tackles
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="yellowCards" title="Yellow cards">
+      <th class="list-header" data-stat="yellowCards" title="Yellow cards">
         <span class="yellow-card"></span>
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="redCards" title="Red cards">
+      <th class="list-header" data-stat="redCards" title="Red cards">
         <span class="red-card"></span>
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="goalsConceded" title="Goals conceded">
+      <th class="list-header" data-stat="goalsConceded" title="Goals conceded">
         GC
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="goalkeeperSaves" title="Goalkeeper saves">
+      <th class="list-header" data-stat="goalkeeperSaves" title="Goalkeeper saves">
         Saves
-        <span class="sort-indicator"></span>
       </th>
-      <th class="list-header sortable" data-stat="age" title="Age">
+      <th class="list-header" data-stat="age" title="Age">
         Age
-        <span class="sort-indicator"></span>
       </th>
       {{/if}}
     </tr>
@@ -193,14 +156,14 @@ Shots
       <td class="sec-stats">
         <div class="player-name"><a class="cell-link" href="{{playerUrl this.id this.name}}">{{this.name}}</a></div>
       </td>
-      <td id={{this.nation}} class="stat-td player-country" data-stat="nation" title="{{this.nationName}}">
+      <td id={{this.nation}} class="stat-td player-country" data-stat="nation" title="{{this.nationName}}" data-vs="{{this.nationName}}|{{this.nation}}">
         {{#if this.nation}}
         <img class="logo-picture" src="/images/logos/{{this.nation}}.png" alt="{{this.nationName}}" title="{{this.nationName}}" width="36" height="36" loading="lazy" decoding="async" />
         {{/if}}
       </td>
-      <td class="stat-td player-pos-cell" data-stat="position" title="{{this.positionName}}">{{this.displayPosition}}</td>
+      <td class="stat-td player-pos-cell" data-stat="position" title="{{this.positionName}}" data-v="{{this.positionName}}">{{this.displayPosition}}</td>
       {{#if ../big}}
-      <td class="stat-td player-pos-cell" data-stat="secondaryPosition" title="{{this.secondaryPositionName}}">{{this.displaySecondaryPosition}}</td>
+      <td class="stat-td player-pos-cell" data-stat="secondaryPosition" title="{{this.secondaryPositionName}}" data-v="{{this.secondaryPositionName}}">{{this.displaySecondaryPosition}}</td>
       {{/if}}
       <td class="stat-td player-club" id={{this.club}}>
         <a class="cell-link" href="{{teamUrl this.club this.clubName}}"><img class="logo-picture" src="/images/logos/{{this.club}}.png"

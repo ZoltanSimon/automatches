@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" role="img" aria-labelledby="t d" font-family="'Source Sans 3', 'Segoe UI', Arial, sans-serif">
+  <title id="t">Clicking a header cycles the sort</title>
+  <desc id="d">Three clicks on the Goals header. The first sorts high to low (18, 14, 11, 9), the second low to high (9, 11, 14, 18), and the third returns the table to its original order. Shift and click a second header to sort by two columns; the headers then show the numbers 1 and 2.</desc>
+  <rect width="800" height="440" fill="#FFFFFF"/>
+  <text x="32" y="40" font-size="24" font-weight="700" fill="#1D3557" text-anchor="start">Click a header to cycle the sort</text>
+  <text x="32" y="64" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="start">Numbers and dates start high to low; names start A to Z</text>
+  <rect x="32" y="84" width="92" height="26" rx="13" fill="#F1FAEE" stroke="#A8DADC"/>
+  <text x="78" y="102" font-size="14" font-weight="700" fill="#1D3557" text-anchor="middle">1st click</text>
+  <path d="M38 124 H246 Q252 124 252 130 V160 H32 V130 Q32 124 38 124 Z" fill="#1D3557"/>
+  <text x="48" y="147.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="start">Player</text>
+  <path d="M172 124 H246 Q252 124 252 130 V160 H172 V124 Z" fill="#457B9D"/>
+  <rect x="172" y="157" width="80" height="3" fill="#A8DADC"/>
+  <text x="227.0" y="147.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="end">Goals</text>
+  <g transform="translate(231.0 136.5) scale(0.688)" color="#A8DADC"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <rect x="32" y="160" width="220" height="34" fill="#FFFFFF"/>
+  <text x="48" y="182" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player B</text>
+  <text x="212" y="182" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">18</text>
+  <rect x="32" y="194" width="220" height="34" fill="#F1FAEE"/>
+  <text x="48" y="216" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player D</text>
+  <text x="212" y="216" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">14</text>
+  <rect x="32" y="228" width="220" height="34" fill="#FFFFFF"/>
+  <text x="48" y="250" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player A</text>
+  <text x="212" y="250" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">11</text>
+  <rect x="32" y="262" width="220" height="34" fill="#F1FAEE"/>
+  <text x="48" y="284" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player C</text>
+  <text x="212" y="284" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">9</text>
+  <rect x="32" y="124" width="220" height="172" rx="6" fill="none" stroke="#D5E3EA"/>
+  <text x="142" y="322" font-size="17" font-weight="700" fill="#1D3557" text-anchor="middle">High to low</text>
+  <text x="142" y="342" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="middle">Most goals first</text>
+  <path d="M260 210H278" stroke="#457B9D" stroke-width="2.5"/>
+  <path d="M276 204l7 6-7 6z" fill="#457B9D"/>
+  <rect x="290" y="84" width="92" height="26" rx="13" fill="#F1FAEE" stroke="#A8DADC"/>
+  <text x="336" y="102" font-size="14" font-weight="700" fill="#1D3557" text-anchor="middle">2nd click</text>
+  <path d="M296 124 H504 Q510 124 510 130 V160 H290 V130 Q290 124 296 124 Z" fill="#1D3557"/>
+  <text x="306" y="147.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="start">Player</text>
+  <path d="M430 124 H504 Q510 124 510 130 V160 H430 V124 Z" fill="#457B9D"/>
+  <rect x="430" y="157" width="80" height="3" fill="#A8DADC"/>
+  <text x="485.0" y="147.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="end">Goals</text>
+  <g transform="translate(489.0 136.5) scale(0.688)" color="#A8DADC"><path fill="currentColor" d="M8 3l5 7H3z"/></g>
+  <rect x="290" y="160" width="220" height="34" fill="#FFFFFF"/>
+  <text x="306" y="182" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player C</text>
+  <text x="470" y="182" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">9</text>
+  <rect x="290" y="194" width="220" height="34" fill="#F1FAEE"/>
+  <text x="306" y="216" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player A</text>
+  <text x="470" y="216" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">11</text>
+  <rect x="290" y="228" width="220" height="34" fill="#FFFFFF"/>
+  <text x="306" y="250" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player D</text>
+  <text x="470" y="250" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">14</text>
+  <rect x="290" y="262" width="220" height="34" fill="#F1FAEE"/>
+  <text x="306" y="284" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player B</text>
+  <text x="470" y="284" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">18</text>
+  <rect x="290" y="124" width="220" height="172" rx="6" fill="none" stroke="#D5E3EA"/>
+  <text x="400" y="322" font-size="17" font-weight="700" fill="#1D3557" text-anchor="middle">Low to high</text>
+  <text x="400" y="342" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="middle">Fewest goals first</text>
+  <path d="M518 210H536" stroke="#457B9D" stroke-width="2.5"/>
+  <path d="M534 204l7 6-7 6z" fill="#457B9D"/>
+  <rect x="548" y="84" width="92" height="26" rx="13" fill="#F1FAEE" stroke="#A8DADC"/>
+  <text x="594" y="102" font-size="14" font-weight="700" fill="#1D3557" text-anchor="middle">3rd click</text>
+  <path d="M554 124 H762 Q768 124 768 130 V160 H548 V130 Q548 124 554 124 Z" fill="#1D3557"/>
+  <text x="564" y="147.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="start">Player</text>
+  <text x="728" y="147.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="middle">Goals</text>
+  <rect x="548" y="160" width="220" height="34" fill="#FFFFFF"/>
+  <text x="564" y="182" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player A</text>
+  <text x="728" y="182" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">11</text>
+  <rect x="548" y="194" width="220" height="34" fill="#F1FAEE"/>
+  <text x="564" y="216" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player B</text>
+  <text x="728" y="216" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">18</text>
+  <rect x="548" y="228" width="220" height="34" fill="#FFFFFF"/>
+  <text x="564" y="250" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player C</text>
+  <text x="728" y="250" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">9</text>
+  <rect x="548" y="262" width="220" height="34" fill="#F1FAEE"/>
+  <text x="564" y="284" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Player D</text>
+  <text x="728" y="284" font-size="15" font-weight="600" fill="#101D30" text-anchor="middle">14</text>
+  <rect x="548" y="124" width="220" height="172" rx="6" fill="none" stroke="#D5E3EA"/>
+  <text x="658" y="322" font-size="17" font-weight="700" fill="#1D3557" text-anchor="middle">Original order</text>
+  <text x="658" y="342" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="middle">As the table first loaded</text>
+  <rect x="32" y="368" width="736" height="56" rx="8" fill="#F1FAEE" stroke="#A8DADC"/>
+  <text x="48" y="402" font-size="17" fill="#1D3557"><tspan font-weight="700">Shift + click</tspan> another header to add a tiebreaker</text>
+  <path d="M540 380 H636 Q640 380 640 384 V408 Q640 412 636 412 H540 Q536 412 536 408 V384 Q536 380 540 380 Z" fill="#1D3557"/>
+  <path d="M540 380 H636 Q640 380 640 384 V408 Q640 412 636 412 H540 Q536 412 536 408 V384 Q536 380 540 380 Z" fill="#457B9D"/>
+  <rect x="536" y="409" width="104" height="3" fill="#A8DADC"/>
+  <text x="598.7" y="401.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="end">Goals</text>
+  <g transform="translate(602.7 390.5) scale(0.688)" color="#A8DADC"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <text x="615.7" y="400.1" font-size="11" font-weight="700" fill="#A8DADC" text-anchor="start">1</text>
+  <path d="M652 380 H748 Q752 380 752 384 V408 Q752 412 748 412 H652 Q648 412 648 408 V384 Q648 380 652 380 Z" fill="#457B9D"/>
+  <rect x="648" y="409" width="104" height="3" fill="#A8DADC"/>
+  <text x="719.7" y="401.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="end">Assists</text>
+  <g transform="translate(723.7 390.5) scale(0.688)" color="#A8DADC"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <text x="736.7" y="400.1" font-size="11" font-weight="700" fill="#A8DADC" text-anchor="start">2</text>
+</svg>

@@ -1,6 +1,12 @@
+{{!-- The "i" next to a section title. lead/article: one line about the section's
+stats with a link to its wiki article. filters: adds a line linking to the
+sorting and filtering guide, for sections with a sortable table. --}}
 <span class="wiki-info">
-  <button type="button" class="wiki-info__button" aria-expanded="false" aria-label="{{lead}} GF Wiki">i</button>
-  <span class="wiki-info__popup" role="tooltip">{{lead}} <a href="/wiki/{{#if article}}{{article}}{{else}}player-stat-icons{{/if}}">GF Wiki</a>.</span>
+  <button type="button" class="wiki-info__button" aria-expanded="false" aria-label="{{#if lead}}{{lead}} GF Wiki{{else}}How to sort and filter this table{{/if}}">i</button>
+  <span class="wiki-info__popup" role="tooltip">
+    {{#if lead}}<span class="wiki-info__line">{{lead}} <a href="/wiki/{{#if article}}{{article}}{{else}}player-stat-icons{{/if}}">GF Wiki</a>.</span>{{/if}}
+    {{#if filters}}<span class="wiki-info__line">Sort and filter any column: <a href="/wiki/sorting-and-filtering">how it works</a>.</span>{{/if}}
+  </span>
 </span>
 <script>
   if (!window.__wikiInfoBound) {

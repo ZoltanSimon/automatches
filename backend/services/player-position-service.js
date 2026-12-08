@@ -149,7 +149,8 @@ export function rebuildPlayerPositions(options) {
  * Loads player_position into catalog profiles and refreshes the Player.position cache
  * (DB and catalog) for players whose main position changed.
  */
-export async function reloadPlayerPositionProfiles() {
+// persist: false keeps the computed positions in memory only (read-only startup).
+export async function reloadPlayerPositionProfiles({ persist = true } = {}) {
   const profiles = buildPositionProfiles(await loadPlayerPositions(), footballSeasonOfDate(new Date()));
 
   const changes = [];
@@ -162,7 +163,7 @@ export async function reloadPlayerPositionProfiles() {
     }
   }
 
-  await updatePlayerPositionCache(changes);
+  if (persist) await updatePlayerPositionCache(changes);
   setCatalog({ positionProfiles: profiles });
   return { profiles: profiles.size, positionCacheUpdates: changes.length };
 }

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430" width="800" height="430" role="img" aria-labelledby="t d" font-family="'Source Sans 3', 'Segoe UI', Arial, sans-serif">
+  <title id="t">Sort and filter controls on a table header</title>
+  <desc id="d">A player table sorted by goals, high to low. The Goals header is a lighter blue with a small down arrow, and the Apps header has a small funnel because it is filtered. Above the Goals header floats a small bar with two buttons: sort, highlighted because the column is sorted, and filter.</desc>
+  <rect width="800" height="430" fill="#FFFFFF"/>
+  <text x="32" y="40" font-size="24" font-weight="700" fill="#1D3557" text-anchor="start">Every column sorts and filters</text>
+  <text x="32" y="64" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="start">Hover a column header (or tap it on a phone) to show its two buttons</text>
+  <path d="M38 160 H762 Q768 160 768 166 V204 H32 V166 Q32 160 38 160 Z" fill="#1D3557"/>
+  <text x="48" y="187.44" font-size="16" font-weight="700" fill="#F1FAEE" text-anchor="start">Player</text>
+  <text x="370.2" y="187.44" font-size="16" font-weight="700" fill="#F1FAEE" text-anchor="end">Apps</text>
+  <g transform="translate(374.2 176.5) scale(0.688)" color="#F1FAEE"><path fill="currentColor" d="M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z"/></g>
+  <path d="M417 160 H534 V204 H417 V160 Z" fill="#457B9D"/>
+  <rect x="417" y="201" width="117" height="3" fill="#A8DADC"/>
+  <text x="492.0" y="187.44" font-size="16" font-weight="700" fill="#F1FAEE" text-anchor="end">Goals</text>
+  <g transform="translate(496.0 176.5) scale(0.688)" color="#A8DADC"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <text x="592.5" y="187.44" font-size="16" font-weight="700" fill="#F1FAEE" text-anchor="middle">Assists</text>
+  <text x="709.5" y="187.44" font-size="16" font-weight="700" fill="#F1FAEE" text-anchor="middle">Rating</text>
+  <rect x="32" y="204" width="736" height="50" fill="#FFFFFF"/>
+  <text x="48" y="235" font-size="18" font-weight="700" fill="#1D3557" text-anchor="start">Player B</text>
+  <text x="358.5" y="235" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">30</text>
+  <text x="475.5" y="235" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">18</text>
+  <text x="592.5" y="235" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">6</text>
+  <text x="709.5" y="235" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">7.5</text>
+  <rect x="32" y="254" width="736" height="50" fill="#F1FAEE"/>
+  <text x="48" y="285" font-size="18" font-weight="700" fill="#1D3557" text-anchor="start">Player D</text>
+  <text x="358.5" y="285" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">28</text>
+  <text x="475.5" y="285" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">14</text>
+  <text x="592.5" y="285" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">9</text>
+  <text x="709.5" y="285" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">7.3</text>
+  <rect x="32" y="304" width="736" height="50" fill="#FFFFFF"/>
+  <text x="48" y="335" font-size="18" font-weight="700" fill="#1D3557" text-anchor="start">Player A</text>
+  <text x="358.5" y="335" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">31</text>
+  <text x="475.5" y="335" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">11</text>
+  <text x="592.5" y="335" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">4</text>
+  <text x="709.5" y="335" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">7.0</text>
+  <rect x="32" y="354" width="736" height="50" fill="#F1FAEE"/>
+  <text x="48" y="385" font-size="18" font-weight="700" fill="#1D3557" text-anchor="start">Player C</text>
+  <text x="358.5" y="385" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">25</text>
+  <text x="475.5" y="385" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">9</text>
+  <text x="592.5" y="385" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">7</text>
+  <text x="709.5" y="385" font-size="18" font-weight="600" fill="#101D30" text-anchor="middle">6.9</text>
+  <rect x="32" y="160" width="736" height="244" rx="6" fill="none" stroke="#D5E3EA"/>
+  <rect x="439.5" y="115" width="72" height="38" rx="7" fill="#101D30" fill-opacity="0.18"/>
+  <rect x="439.5" y="112" width="72" height="38" rx="7" fill="#1D3557" stroke="#F1FAEE"/>
+  <rect x="443.5" y="116" width="30" height="30" rx="4" fill="#A8DADC" stroke="#A8DADC"/>
+  <g transform="translate(451.0 123.5) scale(0.938)" color="#1D3557"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <rect x="477.5" y="116" width="30" height="30" rx="4" fill="#1D3557" stroke="#457B9D"/>
+  <g transform="translate(485.0 123.5) scale(0.938)" color="#F1FAEE"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2.25 2.75h11.5L9 8.25v4.5l-2-1.2v-3.3z"/></g>
+  <text x="423.5" y="128" font-size="16" font-weight="700" fill="#1D3557" text-anchor="end">Sort</text>
+  <text x="423.5" y="148" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="end">High to low, low to high, off</text>
+  <text x="527.5" y="128" font-size="16" font-weight="700" fill="#1D3557" text-anchor="start">Filter</text>
+  <text x="527.5" y="148" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="start">Show only the rows you want</text>
+</svg>

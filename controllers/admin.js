@@ -1,3 +1,4 @@
+import { createDataTable } from "../components/table/data-table.js";
 import { CURRENT_SEASON } from "../shared/defaults.js";
 import {
   showMatchesOnDate,
@@ -7,6 +8,7 @@ import {
   selectedLeagues,
   copyText,
   copyToClipboard,
+  paginateTable,
 } from "../common-functions.js";
 import { matchesToCanvas, matchList } from "../components/match-list.js";
 import { make_base, drawPastedImage } from "../instapics.js";
@@ -17,7 +19,7 @@ import {
 import { addText, buildResults } from "../autotext.js";
 import { playerGoalList, playerListToCanvas } from "../components/player-list.js";
 import { oneFixture } from "../components/match-details.js";
-import { addMatchStats, matchStatsToCanvas } from "../components/match-statistics.js";
+import { addMatchStats, matchStatsToCanvas } from "../components/match-numbers.js";
 import { addSquad } from "../../components/team-squad.js";
 
 const allLeagues = window.allLeagues || [];
@@ -647,6 +649,29 @@ const MISSING_XG_MAX_SELECTION = 20;
 const MISSING_XG_MAX_AGE_MONTHS = 6;
 let hideOldMissingXg = false;
 
+// Shared sort/filter UI (components/table). The league and age filters above the
+// table stay page-owned: they mark rows with data-admin-hidden, which the table
+// leaves out of its rows and counts.
+// Paged, because the list can hold 10k+ rows and laying them all out froze the
+// tab for several seconds. Rows on other pages are display:none, so they cost
+// no layout; the data table refreshes the pager after every sort/filter.
+const MISSING_XG_PAGE_SIZE = 50;
+
+function missingXgDataTable() {
+  const table = document.getElementById("missing-xg-table");
+  if (!table._tablePagination) {
+    paginateTable(table, {
+      pageSize: MISSING_XG_PAGE_SIZE,
+      isRowEligible: (row) => row.dataset.adminHidden !== "1" && !row.hasAttribute("data-dt-skip"),
+    });
+  }
+  return createDataTable(table, {
+    noun: "matches",
+    liveValues: true,
+    isRowIncluded: (row) => row.dataset.adminHidden !== "1",
+  });
+}
+
 function missingXgCutoffDate() {
   const cutoff = new Date();
   cutoff.setMonth(cutoff.getMonth() - MISSING_XG_MAX_AGE_MONTHS);
@@ -698,7 +723,9 @@ function syncMissingXgLeagueSelection(leagueIds) {
   setActiveLeague(selectedLeagues[0] ?? null);
 }
 
-function applyMissingXgFilters() {
+// reloadRows: the table body was just rebuilt, so the data table re-reads it
+// (one pass that also applies these filters, instead of a reload plus an update).
+function applyMissingXgFilters({ reloadRows = false } = {}) {
   const tbody = document.querySelector("#missing-xg-table tbody");
   const countEl = document.getElementById("missing-xg-count");
   const hideOldButton = document.getElementById("missing-xg-hide-old");
@@ -715,7 +742,7 @@ function applyMissingXgFilters() {
     const hideByAge = hideOldMissingXg && isMissingXgOlderThanCutoff(row.dataset.fixtureDate, cutoff);
     const hideByLeague = !selectedLeagueIds.has(Number(row.dataset.leagueId));
     const hide = hideByAge || hideByLeague;
-    row.hidden = hide;
+    row.dataset.adminHidden = hide ? "1" : "";
     if (hide) {
       const checkbox = row.querySelector("input[type='checkbox'][data-match-id]");
       if (checkbox && !checkbox.disabled) {
@@ -724,6 +751,12 @@ function applyMissingXgFilters() {
     } else {
       visibleCount += 1;
     }
+  }
+
+  if (reloadRows) {
+    missingXgDataTable().reload();
+  } else {
+    missingXgDataTable().update();
   }
 
   if (countEl) {
@@ -975,14 +1008,18 @@ function renderMissingXgMatches(matches) {
   }
 
   tbody.innerHTML = "";
+  // Set the table up while the body is empty, so the rows are read only once (by reload below).
+  missingXgDataTable();
   const rows = Array.isArray(matches) ? matches : [];
   countEl.textContent = `(${rows.length})`;
   panel.hidden = false;
 
   if (rows.length === 0) {
     const emptyRow = document.createElement("tr");
-    emptyRow.innerHTML = `<td colspan="9">No finished current-season matches are missing xG.</td>`;
+    emptyRow.setAttribute("data-dt-skip", "");
+    emptyRow.innerHTML = `<td colspan="10">No finished current-season matches are missing xG.</td>`;
     tbody.append(emptyRow);
+    missingXgDataTable().reload();
     updateMissingXgSelectionUi();
     return;
   }
@@ -1004,6 +1041,7 @@ function renderMissingXgMatches(matches) {
 
     const dateTd = document.createElement("td");
     dateTd.textContent = formatMissingXgDate(match.fixtureDate);
+    dateTd.dataset.v = tr.dataset.fixtureDate;
 
     const leagueTd = document.createElement("td");
     leagueTd.textContent = match.leagueName || match.leagueId || "";
@@ -1077,7 +1115,7 @@ function renderMissingXgMatches(matches) {
   }
 
   syncMissingXgLeagueSelection(rows.map((match) => match.leagueId));
-  applyMissingXgFilters();
+  applyMissingXgFilters({ reloadRows: true });
 }
 
 const matchesMissingXgButton = document.getElementById("matches-missing-xg");
@@ -1358,6 +1396,12 @@ document.getElementById("missing-xg-select-20")?.addEventListener("click", () =>
   checkboxes.forEach((checkbox) => {
     checkbox.checked = false;
   });
+  // Pick from the page on screen when it has enough rows, so the selection is visible.
+  const onPage = checkboxes.filter((checkbox) => checkbox.closest("tr")?.style.display !== "none");
+  if (onPage.length >= MISSING_XG_MAX_SELECTION) {
+    checkboxes.length = 0;
+    checkboxes.push(...onPage);
+  }
 
   for (let i = checkboxes.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -1756,6 +1800,7 @@ onClick("show-elo-rankings", async (button) => {
     }
     return tr;
   }));
+  createDataTable(document.getElementById("elo-rankings-table"), { noun: "teams" }).reload();
   document.getElementById("elo-rankings-caption").textContent = `${scope === "nt" ? "National teams" : "Clubs"} · top ${data.rankings.length}`;
   const panel = document.getElementById("elo-rankings-panel");
   panel.hidden = false;

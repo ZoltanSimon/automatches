@@ -1,4 +1,4 @@
-import { Stat } from "../classes/stat.js";
+import { Stat } from "../classes/metric.js";
 import { buildTableForTableType, imgs, loadPlayerFace } from "../instapics.js";
 import { removeNewlines } from "../common-functions.js";
 

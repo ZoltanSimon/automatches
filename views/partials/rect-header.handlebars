@@ -23,7 +23,9 @@
   </div>
   {{/unless}}
   {{#if wikiInfo}}
-    {{> wiki-info lead=wikiInfo article=wikiArticle}}
+    {{> wiki-info lead=wikiInfo article=wikiArticle filters=filterHelp}}
+  {{else if filterHelp}}
+    {{> wiki-info filters=true}}
   {{/if}}
   {{#if showLeagueChip}}
   <div id="active-view-bar" class="active-view-bar active-view-bar--inline" hidden></div>

@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="{{{asset "/css/match-pitch.css"}}}" />
-<script src="/controllers/refetch-ui.js"></script>
-<script type="module" src="/controllers/match.js"></script>
+<script src="{{{asset "/controllers/refetch-ui.js"}}}"></script>
+<script type="module" src="{{{asset "/controllers/match.js"}}}"></script>
 {{#if matchInfo}}
 <h1 class="visually-hidden">{{matchInfo.teams.home.name}} vs {{matchInfo.teams.away.name}}{{#if headerLeagueName}}, {{headerLeagueName}}{{/if}}</h1>
 {{/if}}
@@ -71,13 +71,13 @@
         {{#if matchInfo.lineups}}
         {{#each matchInfo.lineups}}
         {{#if (eq this.team.id ../matchInfo.teams.home.id)}}
-        <table class="gf-table lineup-table">
+        <table class="gf-table lineup-table dt-look">
           <thead>
             <tr class="lineup-title-row">
               <th colspan="{{lineupColspan ../matchInfo.fotmob}}"><button type="button" class="lineup-toggle" aria-expanded="false">Home Lineup</button></th>
             </tr>
             <tr class="lineup-stat-header-row">
-              <th colspan="2"></th>
+              <th colspan="2"><span class="visually-hidden">Player</span></th>
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xg")}}<th>xG</th>{{/if}}
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xgot")}}<th class="lineup-col-opt">xGOT</th>{{/if}}
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xa")}}<th class="lineup-col-opt">xA</th>{{/if}}
@@ -249,13 +249,13 @@
         {{#if matchInfo.lineups}}
         {{#each matchInfo.lineups}}
         {{#if (eq this.team.id ../matchInfo.teams.away.id)}}
-        <table class="gf-table lineup-table">
+        <table class="gf-table lineup-table dt-look">
           <thead>
             <tr class="lineup-title-row">
               <th colspan="{{lineupColspan ../matchInfo.fotmob}}"><button type="button" class="lineup-toggle" aria-expanded="false">Away Lineup</button></th>
             </tr>
             <tr class="lineup-stat-header-row">
-              <th colspan="2"></th>
+              <th colspan="2"><span class="visually-hidden">Player</span></th>
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xg")}}<th>xG</th>{{/if}}
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xgot")}}<th class="lineup-col-opt">xGOT</th>{{/if}}
               {{#if (fotmobHasLineupStat ../matchInfo.fotmob "xa")}}<th class="lineup-col-opt">xA</th>{{/if}}
@@ -441,7 +441,7 @@
       </div>
     </div>
 
-    <table class="gf-table player-stats-table preview-stats-table h2h-stats-table">
+    <table class="gf-table player-stats-table preview-stats-table h2h-stats-table dt-look">
       <thead>
         <tr class="main-table-header">
           <th class="center-td">Total</th>
@@ -477,6 +477,7 @@
         <div class="rect-title">
           <h2>Top H2H Players</h2>
         </div>
+        {{> wiki-info filters=true}}
       </div>
       <div id="player-list" class="table-container">
         {{> player-list-table big=false players=topPlayers}}

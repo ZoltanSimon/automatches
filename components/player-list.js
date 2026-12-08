@@ -2,55 +2,29 @@ import { buildTableForTableType, imgs, ctx } from "../instapics.js";
 import {
   removeNewlines,
   adjustColspan,
-  sortTable,
-  normalizeSortDirection,
-  getNextSortDirection,
   getPageQueryParams,
-  navigateWithUpdatedQuery,
-  encodeCompactStatFilters,
-  decodeCompactStatFilters,
   paginateTable,
   DEFAULT_TABLE_PAGE_SIZE,
   TOP_PLAYERS_PAGE_SIZE,
   revealPageRectangle,
 } from "../common-functions.js";
-import {
-  applyTableStatFilter,
-  registerStatFilterPopover,
-} from "./stat-filter.js";
-import { comparePositionsByDisplayOrder } from "../classes/player-positions.js";
+import { stripHeaderUi } from "./table/header-cell.js";
 
+// Sorting and filtering are handled by the shared table system
+// (components/table, enabled by data-dt on the table). This file keeps the
+// player-list extras: column show/hide, pagination and the admin image export.
 const tableName = "player-list-table";
 const table = document.getElementById(tableName);
 const statFilterButtons = document.querySelectorAll(".stat-filter-btn");
 const playerStorageKeys = {
   activeStats: "players.activeStatFilters",
   knownStats: "players.knownStatFilters",
-  statFilter: "players.stat-filter",
 };
-const playersQueryKeys = {
-  sortStat: "psort",
-  sortDirection: "pdir",
-  filters: "pfilters",
-  filterStat: "pfilterStat",
-  filterOperator: "pfilterOperator",
-  filterMin: "pfilterMin",
-  filterMax: "pfilterMax",
-  page: "ppage",
-  league: "pleague",
-};
-const defaultPlayersSortStat = "goals";
-const defaultPlayersSortDirection = "desc";
-const textSortStats = new Set(["nation"]);
-const positionSortStats = new Set(["position", "secondaryPosition"]);
-const preferredFilterStats = ["nation", "position", "secondaryPosition"];
-const activeViewBarId = "active-view-bar";
+const pageParam = "ppage";
 
 export function playerGoalList({ big = false, enableStatFilters = false, pageSize } = {}) {
   const hasPlayerStatFilters = enableStatFilters && statFilterButtons.length > 0;
   const tableBody = table.getElementsByTagName("tbody")[0];
-  const serverSidePlayersTable = big;
-  const serverState = serverSidePlayersTable ? getPlayersServerStateFromUrl() : null;
 
   adjustColspan(table.rows[0].cells[0], 1);
   if (!tableBody) {
@@ -58,130 +32,41 @@ export function playerGoalList({ big = false, enableStatFilters = false, pageSiz
     return;
   }
 
-  prepareStatFilters(hasPlayerStatFilters, serverSidePlayersTable, serverState);
-  bindSortableHeaders({ serverSidePlayersTable, serverState, hasPlayerStatFilters });
-  bindStatFilterButtons(hasPlayerStatFilters);
-  paginatePlayerTable({ serverSidePlayersTable, serverState, pageSize });
-  updateTableVisibility(hasPlayerStatFilters, serverSidePlayersTable);
-
-  if (serverSidePlayersTable) {
-    setPlayersSortState(
-      serverState?.sortStat || defaultPlayersSortStat,
-      serverState?.sortDirection || defaultPlayersSortDirection,
-    );
-    renderActiveViewChips();
-  }
-
-  showPlayerTable();
-}
-
-function prepareStatFilters(hasPlayerStatFilters, serverSidePlayersTable, serverState) {
   if (hasPlayerStatFilters) {
     const statsFilterSide = document.getElementById("stats-filter-side");
     if (statsFilterSide) {
       statsFilterSide.style.display = "none";
     }
     restoreActiveStats();
+    bindStatFilterButtons();
   }
 
-  if (serverSidePlayersTable) {
-    registerPlayerStatFilterPopover(serverState);
-  }
+  paginatePlayerTable({ big, pageSize });
+  updateTableVisibility(hasPlayerStatFilters);
+  showPlayerTable();
 }
 
-function registerPlayerStatFilterPopover(serverState) {
-  registerStatFilterPopover({
-    tableId: tableName,
-    headerSelector: "thead th.sortable[data-stat]",
-    rowSelector: "tbody tr",
-    storageKey: playerStorageKeys.statFilter,
-    serverSide: true,
-    initialFilters: serverState?.statFilters || [],
-    onFilterChange: (filters) => {
-      navigateWithUpdatedQuery((urlParams) => {
-        setPlayersFilterParams(urlParams, filters);
-      });
-    },
-    getColumnIndex: (header) => headerCellIndex(header),
-  });
-}
-
-function bindSortableHeaders({ serverSidePlayersTable, serverState, hasPlayerStatFilters }) {
-  document.querySelectorAll(`#${tableName} th.sortable`).forEach((header) => {
-    header.addEventListener("click", () => {
-      if (serverSidePlayersTable) {
-        const nextSort = nextServerSort(header, serverState);
-        navigateWithUpdatedQuery((urlParams) => {
-          setPlayersSortParams(urlParams, nextSort.stat, nextSort.direction);
-        });
-        return;
-      }
-
-      sortHeaderOnClient(header, hasPlayerStatFilters);
-    });
-  });
-}
-
-function nextServerSort(header, serverState) {
-  const currentSortStat = serverState?.sortStat || defaultPlayersSortStat;
-  const currentDirection = normalizeSortDirection(
-    serverState?.sortDirection,
-    defaultPlayersSortDirection,
-  );
-
-  return {
-    stat: String(header.dataset.stat || defaultPlayersSortStat),
-    direction: getNextSortDirection(currentSortStat === header.dataset.stat, currentDirection),
-  };
-}
-
-function sortHeaderOnClient(header, hasPlayerStatFilters) {
-  const currentOrder = header.getAttribute("data-default-order") || "desc";
-  const newOrder = currentOrder === "asc" ? "desc" : "asc";
-
-  header.setAttribute("data-default-order", newOrder);
-  document.querySelectorAll(`#${tableName} th.sortable`).forEach((sortableHeader) => {
-    sortableHeader.classList.remove("asc", "desc");
-  });
-  header.classList.add(newOrder);
-
-  const columnIndex = headerCellIndex(header);
-  if (sortSpecialPlayerColumn(header.dataset.stat, columnIndex, newOrder)) {
-    document.dispatchEvent(new CustomEvent("gf:table-sorted", {
-      detail: { tableId: table.id, header },
-    }));
-  } else {
-    sortTable(columnIndex, header, table, 1);
-  }
-
-  updateTableVisibility(hasPlayerStatFilters, false);
-}
-
-function bindStatFilterButtons(hasPlayerStatFilters) {
-  if (!hasPlayerStatFilters) {
-    return;
-  }
-
+function bindStatFilterButtons() {
   statFilterButtons.forEach((button) => {
     button.addEventListener("click", () => {
       button.classList.toggle("active");
       saveActiveStats();
-      updateTableVisibility(hasPlayerStatFilters);
+      updateTableVisibility(true);
     });
   });
 }
 
-function paginatePlayerTable({ serverSidePlayersTable, serverState, pageSize }) {
+function paginatePlayerTable({ big, pageSize }) {
   const resolvedPageSize = Number(pageSize) > 0
     ? Number(pageSize)
-    : (serverSidePlayersTable ? TOP_PLAYERS_PAGE_SIZE : DEFAULT_TABLE_PAGE_SIZE);
+    : (big ? TOP_PLAYERS_PAGE_SIZE : DEFAULT_TABLE_PAGE_SIZE);
+  const parsedPage = Number.parseInt(getPageQueryParams().get(pageParam), 10);
 
   paginateTable(table, {
     pageSize: resolvedPageSize,
-    initialPage: serverSidePlayersTable ? serverState.page : 1,
+    initialPage: big && parsedPage > 0 ? parsedPage : 1,
     pagerHost: table.parentNode,
-    isRowEligible: (row) => row.dataset.statFilterHidden !== "true",
-    onPageChange: serverSidePlayersTable ? persistPlayersPage : null,
+    onPageChange: big ? persistPlayersPage : null,
   });
 }
 
@@ -193,145 +78,16 @@ function showPlayerTable() {
   revealPageRectangle();
 }
 
-function encodePlayersFilters(filters) {
-  return encodeCompactStatFilters(filters, false);
-}
-
-function decodePlayersFilters(serializedFilters) {
-  return decodeCompactStatFilters(serializedFilters, normalizePlayersFilter, false);
-}
-
-function normalizePlayersFilter(filter) {
-  if (!filter || !filter.stat || !filter.operator) {
-    return null;
-  }
-
-  const min = String(filter.min || "");
-  const max = String(filter.max || "");
-
-  return {
-    stat: String(filter.stat),
-    operator: String(filter.operator),
-    min,
-    max,
-    value: filter.operator === "lte"
-      ? (max || min)
-      : String(filter.value || min),
-  };
-}
-
-function parsePlayersFiltersFromUrl(urlParams) {
-  const serializedFilters = urlParams.get(playersQueryKeys.filters);
-  if (serializedFilters) {
-    const decoded = decodePlayersFilters(serializedFilters);
-    if (decoded.length) {
-      return decoded;
-    }
-
-    const parsedJson = parseJsonFilters(serializedFilters);
-    if (parsedJson.length) {
-      return parsedJson;
-    }
-  }
-
-  const legacyFilter = normalizePlayersFilter({
-    stat: urlParams.get(playersQueryKeys.filterStat),
-    operator: urlParams.get(playersQueryKeys.filterOperator),
-    min: urlParams.get(playersQueryKeys.filterMin) || "",
-    max: urlParams.get(playersQueryKeys.filterMax) || "",
-  });
-
-  return legacyFilter ? [legacyFilter] : [];
-}
-
-function parseJsonFilters(serializedFilters) {
-  try {
-    const parsed = JSON.parse(serializedFilters);
-    return (Array.isArray(parsed) ? parsed : [parsed])
-      .map((filter) => normalizePlayersFilter(filter))
-      .filter(Boolean);
-  } catch (error) {
-    // fall through to legacy query fields
-    return [];
-  }
-}
-
-function getPlayersServerStateFromUrl() {
-  const urlParams = getPageQueryParams();
-  const parsedPage = Number.parseInt(urlParams.get(playersQueryKeys.page), 10);
-
-  return {
-    sortStat: urlParams.get(playersQueryKeys.sortStat) || defaultPlayersSortStat,
-    sortDirection: normalizeSortDirection(
-      urlParams.get(playersQueryKeys.sortDirection),
-      defaultPlayersSortDirection,
-    ),
-    statFilters: parsePlayersFiltersFromUrl(urlParams),
-    page: Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1,
-  };
-}
-
-function isDefaultPlayersSort(sortStat, sortDirection) {
-  return sortStat === defaultPlayersSortStat && sortDirection === defaultPlayersSortDirection;
-}
-
 function persistPlayersPage(page) {
   const urlParams = getPageQueryParams();
   if (page <= 1) {
-    urlParams.delete(playersQueryKeys.page);
+    urlParams.delete(pageParam);
   } else {
-    urlParams.set(playersQueryKeys.page, String(page));
+    urlParams.set(pageParam, String(page));
   }
 
   const nextQuery = urlParams.toString();
-  const nextUrl = nextQuery
-    ? `${window.location.pathname}?${nextQuery}`
-    : window.location.pathname;
-  window.history.replaceState({}, "", nextUrl);
-}
-
-function setPlayersSortState(sortStat, sortDirection) {
-  document.querySelectorAll(`#${tableName} th.sortable`).forEach((header) => {
-    header.classList.remove("asc", "desc");
-    if (header.dataset.stat === sortStat) {
-      header.classList.add(sortDirection);
-      header.setAttribute("data-default-order", sortDirection);
-    }
-  });
-}
-
-function setPlayersSortParams(urlParams, sortStat, sortDirection) {
-  const normalizedSortStat = sortStat || defaultPlayersSortStat;
-  const normalizedDirection = normalizeSortDirection(sortDirection, defaultPlayersSortDirection);
-
-  if (normalizedSortStat === defaultPlayersSortStat) {
-    urlParams.delete(playersQueryKeys.sortStat);
-  } else {
-    urlParams.set(playersQueryKeys.sortStat, normalizedSortStat);
-  }
-
-  if (normalizedDirection === defaultPlayersSortDirection) {
-    urlParams.delete(playersQueryKeys.sortDirection);
-  } else {
-    urlParams.set(playersQueryKeys.sortDirection, normalizedDirection);
-  }
-}
-
-function setPlayersFilterParams(urlParams, filters) {
-  const normalizedFilters = (Array.isArray(filters) ? filters : [])
-    .map((filter) => normalizePlayersFilter(filter))
-    .filter(Boolean);
-
-  if (normalizedFilters.length) {
-    urlParams.set(playersQueryKeys.filters, encodePlayersFilters(normalizedFilters));
-  } else {
-    urlParams.delete(playersQueryKeys.filters);
-  }
-
-  urlParams.delete(playersQueryKeys.filterStat);
-  urlParams.delete(playersQueryKeys.filterOperator);
-  urlParams.delete(playersQueryKeys.filterMin);
-  urlParams.delete(playersQueryKeys.filterMax);
+  window.history.replaceState({}, "", nextQuery ? `${window.location.pathname}?${nextQuery}` : window.location.pathname);
 }
 
 function buttonStats(onlyActive) {
@@ -384,341 +140,8 @@ function restoreActiveStats() {
   }
 }
 
-function headerCellIndex(header) {
-  const headerCells = Array.from(header.parentElement.children);
-  const headerIndex = headerCells.indexOf(header);
-  return headerCells
-    .slice(0, headerIndex)
-    .reduce((sum, cell) => sum + (Number(cell.colSpan) || 1), 0);
-}
-
-function sortSpecialPlayerColumn(stat, columnIndex, direction) {
-  if (positionSortStats.has(stat)) {
-    sortPlayerRows(columnIndex, direction, comparePositionsByDisplayOrder);
-    return true;
-  }
-
-  if (textSortStats.has(stat)) {
-    sortPlayerRows(columnIndex, direction, (left, right) => {
-      return left.localeCompare(right, undefined, { sensitivity: "base" });
-    });
-    return true;
-  }
-
-  return false;
-}
-
-function sortPlayerRows(columnIndex, direction, compareValues) {
-  const body = table.tBodies[0];
-  if (!body) {
-    return;
-  }
-
-  const rows = Array.from(body.rows);
-  rows.sort((rowA, rowB) => {
-    const textA = rowA.cells[columnIndex]?.getAttribute("title") || "";
-    const textB = rowB.cells[columnIndex]?.getAttribute("title") || "";
-    if (!textA && !textB) {
-      return 0;
-    }
-    if (!textA) {
-      return 1;
-    }
-    if (!textB) {
-      return -1;
-    }
-
-    const diff = compareValues(textA, textB);
-    return direction === "asc" ? diff : -diff;
-  });
-  rows.forEach((row) => body.appendChild(row));
-}
-
-export function renderActiveViewChips({ leaguesOnly = false } = {}) {
-  const bar = document.getElementById(activeViewBarId);
-  if (!bar) {
-    return;
-  }
-
-  bindActiveViewChips(bar);
-  const chips = buildActiveViewChips(getPlayersServerStateFromUrl(), { leaguesOnly });
-  bar.replaceChildren();
-  if (!chips.length) {
-    bar.hidden = true;
-    return;
-  }
-
-  chips.forEach((chip) => bar.appendChild(createActiveViewChip(chip)));
-  appendClearAll(bar, chips);
-  bar.hidden = false;
-}
-
-function bindActiveViewChips(bar) {
-  if (bar.dataset.bound === "true") {
-    return;
-  }
-
-  bar.dataset.bound = "true";
-  bar.addEventListener("click", (event) => {
-    const clearAll = event.target.closest("[data-action='clear-active-view']");
-    if (clearAll) {
-      navigateWithUpdatedQuery(clearActiveView);
-      return;
-    }
-
-    const removeButton = event.target.closest("[data-remove]");
-    if (!removeButton || !bar.contains(removeButton)) {
-      return;
-    }
-
-    const chip = removeButton.closest(".active-view-chip");
-    navigateWithUpdatedQuery((urlParams) => {
-      removeActiveViewConstraint(urlParams, chip);
-    });
-  });
-}
-
-function clearActiveView(urlParams) {
-  setPlayersSortParams(urlParams, defaultPlayersSortStat, defaultPlayersSortDirection);
-  setPlayersFilterParams(urlParams, []);
-  urlParams.delete(playersQueryKeys.league);
-}
-
-function removeActiveViewConstraint(urlParams, chip) {
-  if (chip?.dataset.kind === "sort") {
-    setPlayersSortParams(urlParams, defaultPlayersSortStat, defaultPlayersSortDirection);
-    return;
-  }
-
-  if (chip?.dataset.kind === "leagues") {
-    urlParams.delete(playersQueryKeys.league);
-    return;
-  }
-
-  if (chip?.dataset.kind === "filter") {
-    const remaining = parsePlayersFiltersFromUrl(urlParams)
-      .filter((filter) => filter.stat !== chip.dataset.stat);
-    setPlayersFilterParams(urlParams, remaining);
-  }
-}
-
-function buildActiveViewChips(state, { leaguesOnly = false } = {}) {
-  const filters = orderedStatFilters(state.statFilters);
-  const sortIsDefault = isDefaultPlayersSort(state.sortStat, state.sortDirection);
-  const leaguesExplicit = getPageQueryParams().has(playersQueryKeys.league);
-  const chips = leagueChips(selectedLeagues(), leaguesExplicit);
-  if (leaguesOnly || (sortIsDefault && !filters.length && !leaguesExplicit)) {
-    return chips;
-  }
-
-  chips.push({
-    kind: "sort",
-    text: sortChipText(state.sortStat, state.sortDirection),
-    removable: !sortIsDefault,
-  });
-
-  filters.forEach((filter) => {
-    chips.push({
-      kind: "filter",
-      stat: filter.stat,
-      text: filterChipText(filter),
-      removable: true,
-    });
-  });
-
-  return chips;
-}
-
-function leagueChips(leagues, removable) {
-  if (!leagues.length) {
-    return [];
-  }
-
-  const names = leagues.map((league) => league.name).filter(Boolean);
-  const text = names.length === 1
-    ? `League: ${names[0]}`
-    : `Leagues: ${joinNames(names, "and")}`;
-
-  return [{
-    kind: "leagues",
-    text,
-    logos: leagues,
-    removable,
-  }];
-}
-
-function appendClearAll(bar, chips) {
-  if (chips.filter((chip) => chip.removable).length <= 1) {
-    return;
-  }
-
-  const clearAll = document.createElement("button");
-  clearAll.type = "button";
-  clearAll.className = "active-view-clear";
-  clearAll.dataset.action = "clear-active-view";
-  clearAll.textContent = "Clear all";
-  bar.appendChild(clearAll);
-}
-
-function createActiveViewChip({ kind, stat = "", text, removable, logos = [] }) {
-  const chip = document.createElement("div");
-  chip.className = "active-view-chip";
-  chip.dataset.kind = kind;
-  if (stat) {
-    chip.dataset.stat = stat;
-  }
-
-  if (logos.length) {
-    chip.classList.add("active-view-chip--logos");
-    chip.appendChild(createLeagueLogoRow(logos));
-  } else {
-    const label = document.createElement("span");
-    label.className = "active-view-chip__text";
-    label.textContent = text;
-    chip.appendChild(label);
-  }
-
-  if (removable) {
-    const removeButton = document.createElement("button");
-    removeButton.type = "button";
-    removeButton.className = "active-view-chip__remove";
-    removeButton.dataset.remove = kind;
-    removeButton.setAttribute("aria-label", `Remove ${text}`);
-    removeButton.textContent = "×";
-    chip.appendChild(removeButton);
-  }
-
-  return chip;
-}
-
-function selectedLeagues() {
-  return [...document.querySelectorAll(".pleague-league-to-select.selected-league")]
-    .map((element) => {
-      const id = element.id.replace(/^img-/, "");
-      const name = (element.getAttribute("title") || element.querySelector("span")?.textContent || "").trim();
-      const image = element.querySelector("img");
-      return {
-        id,
-        name,
-        src: image?.getAttribute("src") || `/images/competitions/${id}.png`,
-      };
-    })
-    .filter((league) => league.src);
-}
-
-function createLeagueLogoRow(leagues) {
-  const row = document.createElement("span");
-  row.className = "active-view-chip__logos";
-  leagues.forEach((league) => {
-    const image = document.createElement("img");
-    image.src = league.src;
-    image.alt = league.name || "League";
-    if (league.name) {
-      image.title = league.name;
-    }
-    row.appendChild(image);
-  });
-  return row;
-}
-
-function orderedStatFilters(filters) {
-  return [...filters].sort((left, right) => {
-    return preferredFilterRank(left.stat) - preferredFilterRank(right.stat);
-  });
-}
-
-function preferredFilterRank(stat) {
-  const index = preferredFilterStats.indexOf(stat);
-  return index === -1 ? preferredFilterStats.length : index;
-}
-
-function sortChipText(stat, direction) {
-  const label = statDisplayName(stat).toLowerCase();
-  const order = direction === "asc" ? "ASC" : "DESC";
-  return `Sorted by ${label}, ${order}`;
-}
-
-function filterChipText(filter) {
-  if (filter.stat === "nation") {
-    return nationFilterText(filter);
-  }
-
-  if (positionSortStats.has(filter.stat)) {
-    return positionFilterText(filter);
-  }
-
-  return numericFilterText(filter);
-}
-
-function nationFilterText(filter) {
-  const name = nationDisplayName(filter.value || filter.min);
-  return filter.operator === "neq" ? `Nation is not ${name}` : `Nation is ${name}`;
-}
-
-function positionFilterText(filter) {
-  const label = statDisplayName(filter.stat);
-  const list = joinNames(positionDisplayNames(filter), "or");
-  return filter.operator === "neq" ? `${label} is not ${list}` : `${label} is ${list}`;
-}
-
-function numericFilterText(filter) {
-  const label = statDisplayName(filter.stat);
-  const min = String(filter.min ?? "").trim();
-  const max = String(filter.max ?? "").trim();
-  const value = String(filter.value ?? min ?? max ?? "").trim();
-  const detail = label.toLowerCase();
-  const phrases = {
-    gte: `At least ${min || value} ${detail}`,
-    lte: `At most ${max || min || value} ${detail}`,
-    between: `Between ${min} and ${max} ${detail}`,
-    eq: `Exactly ${value} ${detail}`,
-    neq: `Not ${value} ${detail}`,
-  };
-
-  return phrases[filter.operator] || `${label}: ${value}`;
-}
-
-function statDisplayName(stat) {
-  const header = document.querySelector(`#${tableName} th[data-stat="${stat}"]`);
-  return header?.getAttribute("title") || String(stat || "Statistic");
-}
-
-function readJsonScript(elementId) {
-  try {
-    const parsed = JSON.parse(document.getElementById(elementId)?.textContent || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-function nationDisplayName(nationId) {
-  const match = readJsonScript("player-nation-options").find((nation) => String(nation.id) === String(nationId));
-  return match?.name || "this nation";
-}
-
-function positionDisplayNames(filter) {
-  const options = readJsonScript("player-position-options");
-  return String(filter?.value || filter?.min || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean)
-    .map((value) => options.find((option) => option.value === value)?.label || value);
-}
-
-function joinNames(names, conjunction) {
-  if (names.length <= 1) {
-    return names[0] || "";
-  }
-
-  if (names.length === 2) {
-    return `${names[0]} ${conjunction} ${names[1]}`;
-  }
-
-  return `${names.slice(0, -1).join(", ")}, ${conjunction} ${names.at(-1)}`;
-}
-
-function updateTableVisibility(hasPlayerStatFilters, serverSidePlayersTable = false) {
+// Shows only the stat columns switched on in the side panel.
+function updateTableVisibility(hasPlayerStatFilters) {
   if (hasPlayerStatFilters) {
     const activeStats = new Set(
       Array.from(document.querySelectorAll(".stat-filter-btn.active")).map((button) => button.dataset.stat),
@@ -734,17 +157,16 @@ function updateTableVisibility(hasPlayerStatFilters, serverSidePlayersTable = fa
     });
   }
 
-  if (!serverSidePlayersTable) {
-    applyTableStatFilter(tableName);
-  }
-
-  table?._tablePagination?.refresh({ resetPage: !serverSidePlayersTable });
+  table?._tablePagination?.refresh();
 }
 
 export function playerListToCanvas() {
   const images = [];
   const playerListTable = document.getElementById("player-list-table");
   const normalWidth = "70px";
+
+  // The export redraws the table's markup; it expects the plain header labels.
+  stripHeaderUi(playerListTable);
 
   playerListTable.cellPadding = 10;
   styleCanvasHeaderRow(playerListTable.rows[0]);

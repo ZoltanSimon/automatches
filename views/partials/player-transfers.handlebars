@@ -1,17 +1,18 @@
 <div class="rectangle">
-    <div class="rect-header" style="grid-template-columns: auto 1fr;">
+    <div class="rect-header">
         <div class="rect-title">
             <h2>Transfers</h2>
         </div>
+        {{> wiki-info filters=true}}
     </div>
     <div class="table-container" style="grid-column: 1 / 4; width: 100%;">
-        <table class="gf-table" id="player-transfer-table">
+        <table class="gf-table" id="player-transfer-table" data-dt="transfers" data-dt-spec="transfers">
             <thead>
                 <tr class="main-table-header">
-                    <th class="list-header" title="From">From</th>
-                    <th class="list-header" title="To">To</th>
-                    <th class="list-header" title="Date">Date</th>
-                    <th class="list-header" title="Fee">Fee</th>
+                    <th class="list-header" title="From" data-key="from">From</th>
+                    <th class="list-header" title="To" data-key="to">To</th>
+                    <th class="list-header" title="Date" data-key="date">Date</th>
+                    <th class="list-header" title="Fee (€ millions)" data-key="fee" data-label="Fee (€m)">Fee</th>
                 </tr>
             </thead>
             <tbody>
@@ -20,8 +21,7 @@
                     <td class="transfer-club-cell" id="{{this.team_out_id}}">
                         {{#if this.team_out_id}}
                         <a href="{{teamUrl this.team_out_id this.team_out_name}}" class="transfer-club-link">
-                            <img class="logo-picture" src="/images/logos/{{this.team_out_id}}.png" alt="{{this.team_out_name}}"
-                                title="{{this.team_out_name}}" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
+                            <img class="logo-picture" src="/images/logos/{{this.team_out_id}}.png" alt="" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
                             <span>{{this.team_out_name}}</span>
                         </a>
                         {{else}}
@@ -34,8 +34,7 @@
                     <td class="transfer-club-cell" id="{{this.team_in_id}}">
                         {{#if this.team_in_id}}
                         <a href="{{teamUrl this.team_in_id this.team_in_name}}" class="transfer-club-link">
-                            <img class="logo-picture" src="/images/logos/{{this.team_in_id}}.png" alt="{{this.team_in_name}}"
-                                title="{{this.team_in_name}}" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
+                            <img class="logo-picture" src="/images/logos/{{this.team_in_id}}.png" alt="" onerror="this.onerror=null; this.src='/images/logos/0.png';" />
                             <span>{{this.team_in_name}}</span>
                         </a>
                         {{else}}
@@ -45,11 +44,11 @@
                         </span>
                         {{/if}}
                     </td>
-                    <td class="stat-td transfer-date-cell" data-stat="date">{{formatDateOnly this.transfer_date}}</td>
-                    <td class="stat-td transfer-fee-cell" data-stat="fee">{{transferFee this.type}}</td>
+                    <td class="stat-td transfer-date-cell" data-stat="date" data-v="{{isoDateOnly this.transfer_date}}">{{formatDateOnly this.transfer_date}}</td>
+                    <td class="stat-td transfer-fee-cell" data-stat="fee" data-v="{{transferFeeValue this.type}}">{{transferFee this.type}}</td>
                 </tr>
                 {{else}}
-                <tr>
+                <tr data-dt-skip>
                     <td colspan="4">No transfers recorded yet.</td>
                 </tr>
                 {{/each}}

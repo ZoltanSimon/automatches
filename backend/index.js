@@ -7,7 +7,6 @@ import { createPublicRouter } from "./api/public.js";
 import {
   getLatestTransfers,
   getTransfersPage,
-  TRANSFER_SORT_STATS,
   getTransfersByPlayer,
   getTransfersByTeam,
   loadLeagues,
@@ -30,12 +29,17 @@ import * as helpers from "./services/handlebars-helpers.js";
 import { groupByLeague, getCompetitionGroups, getLeagueStandings, getLeagueById, getLeaguePageData, parseLeagueIds, defaultLeagues } from "./services/leagues-service.js";
 import { parseDate, handleError, isLocalRequest } from "./lib/backend-helper.js";
 import { buildPaginationLinks } from "./lib/pagination.js";
+import { defineColumns, readState, writeState } from "../shared/table/index.js";
+import { TRANSFER_COLUMNS } from "../shared/table-specs.js";
+
+const TRANSFER_TABLE_COLUMNS = defineColumns(TRANSFER_COLUMNS).byKey;
+const TRANSFER_DEFAULT_SORT = [{ key: "date", dir: "desc" }];
 
 const TRANSFERS_PAGE_SIZE = 50;
 import { getTeamById, getTopTeams, getTeamRouteData, getTopTeamsPageData } from "./services/teams-service.js";
 import { getLeagueSeasonRegistry, refreshRegistry, getRegistry, ensureMatchInRegistry } from "./services/registry-service.js";
 import { allDBLeagues, setCatalog } from "./lib/catalog.js";
-import { initPlayerPositions, processDirtyPlayerPositions } from "./services/player-position-service.js";
+import { initPlayerPositions, processDirtyPlayerPositions, reloadPlayerPositionProfiles } from "./services/player-position-service.js";
 import { catalogPlayer, leagueUrl, matchUrl, playerUrl, teamUrl } from "./lib/site-urls.js";
 import { createLegacyRedirectRouter } from "./lib/legacy-redirects.js";
 import { createSeoRouter } from "./lib/seo-routes.js";
@@ -121,11 +125,19 @@ app.listen(PORT, async () => {
     teams: await loadTeams(),
     leagues: await loadLeagues(),
   });
-  await ensureEloTables();
-  try {
-    await initPlayerPositions();
-  } catch (error) {
-    console.error("Loading player positions failed:", error);
+  // GF_READONLY_STARTUP=1 skips the startup schema checks and player-position
+  // rebuilds, so a local copy pointed at the live DB only reads from it.
+  const readOnlyStartup = process.env.GF_READONLY_STARTUP === "1";
+  if (readOnlyStartup) {
+    console.log("GF_READONLY_STARTUP=1: skipping schema checks and position rebuilds");
+    await reloadPlayerPositionProfiles({ persist: false });
+  } else {
+    await ensureEloTables();
+    try {
+      await initPlayerPositions();
+    } catch (error) {
+      console.error("Loading player positions failed:", error);
+    }
   }
 
   await refreshRegistry(); // build it immediately on startup
@@ -134,7 +146,7 @@ app.listen(PORT, async () => {
       .catch((error) => {
         console.error("Scheduled registry refresh failed:", error);
       })
-      .then(() => processDirtyPlayerPositions())
+      .then(() => (readOnlyStartup ? null : processDirtyPlayerPositions()))
       .catch((error) => {
         console.error("Scheduled player position rebuild failed:", error);
       });
@@ -183,14 +195,7 @@ app.get("/", async (req, res) => {
 app.get("/top-players", async (req, res) => {
   try {
     const registry = await getRegistry();
-    const {
-      players,
-      selectedLeague,
-      selectedSortStat,
-      selectedSortDirection,
-      selectedStatFilter,
-      selectedStatFilters,
-    } = getTopPlayersPageData(registry, req.query);
+    const { players, selectedLeague, shownCount, totalCount } = getTopPlayersPageData(registry, req.query);
 
     res.render("top-players", {
       title: "Top Football Players – Goals, Assists & Ratings | Generation Football",
@@ -198,10 +203,7 @@ app.get("/top-players", async (req, res) => {
       players,
       leagues: allDBLeagues.filter((league) => league.type === "league"),
       selectedPLeagues: selectedLeague,
-      selectedPSort: selectedSortStat,
-      selectedPOrder: selectedSortDirection,
-      selectedPFilter: selectedStatFilter,
-      selectedPFilters: selectedStatFilters,
+      playerCounts: { shown: shownCount, total: totalCount },
     });
   } catch (error) {
     handleError(res, error, "Error fetching players");
@@ -223,26 +225,15 @@ app.get("/top-teams", async (req, res) => {
   const registry = await getRegistry();
   const eloByTeamId = await getTeamEloMap();
   
-  const {
-    teams,
-    selectedSortStat,
-    selectedSortDirection,
-    selectedSortColumnIndex,
-    selectedStatFilter,
-    selectedStatFilters,
-  } = getTopTeamsPageData(registry, selectedTeamLeague, req.query, eloByTeamId);
+  const { teams, shownCount, totalCount } = getTopTeamsPageData(registry, selectedTeamLeague, req.query, eloByTeamId);
 
   res.render("top-teams", { 
     title: "Top Football Teams – Form, Elo, xG & xPts | Generation Football",
     description: "Compare football teams across leagues by recent form, Elo rating, expected goals, expected points (xPts) and average team rating.",
-    teams: teams.slice(0,150),
+    teams,
+    teamCounts: { shown: shownCount, total: totalCount },
     leagues: allDBLeagues.filter(league => league.type === 'league'),
-     selectedTLeagues: selectedTeamLeague,
-     selectedTSort: selectedSortStat,
-     selectedTOrder: selectedSortDirection,
-     selectedTColumn: selectedSortColumnIndex,
-     selectedTFilter: selectedStatFilter,
-     selectedTFilters: selectedStatFilters,
+    selectedTLeagues: selectedTeamLeague,
   });
 });
 
@@ -251,37 +242,26 @@ app.get("/transfers", async (req, res) => {
     const selectedLeagues = parseLeagueIds(req.query.league);
     const pickString = (value, maxLength = 200) => String(Array.isArray(value) ? value[0] : value ?? "").trim().slice(0, maxLength);
 
-    // Same URL shape as Top Teams: sort / dir, and filters as "stat~operator~min~max~column|...".
-    const sortStat = TRANSFER_SORT_STATS.includes(pickString(req.query.sort)) ? pickString(req.query.sort) : "date";
-    const sortDirection = pickString(req.query.dir) === "asc" ? "asc" : "desc";
-    const filtersParam = pickString(req.query.filters, 500);
-    const filters = filtersParam
-      .split("|")
-      .map((segment) => {
-        const [stat = "", operator = "", min = "", max = ""] = segment.split("~");
-        return { stat, operator, min, max };
-      })
-      .filter((filter) => TRANSFER_SORT_STATS.includes(filter.stat) && filter.operator);
-    const isDefaultSort = sortStat === "date" && sortDirection === "desc";
+    // Same table URL format as Top Players / Top Teams (shared/table/state.js); old
+    // "sort=fee&dir=asc&filters=fee~gte~5~" links still decode.
+    const tableState = readState(req.query, { columns: TRANSFER_TABLE_COLUMNS, defaultSort: TRANSFER_DEFAULT_SORT });
+    const hasFilters = Object.keys(tableState.filters).length > 0;
+    const tableQuery = Object.fromEntries(
+      writeState(new URLSearchParams(), tableState, { columns: TRANSFER_TABLE_COLUMNS, defaultSort: TRANSFER_DEFAULT_SORT }),
+    );
+    const isDefaultSort = !tableQuery.sort;
 
     const result = await getTransfersPage({
       page: req.query.page,
       pageSize: TRANSFERS_PAGE_SIZE,
       leagueIDs: selectedLeagues,
-      filters,
-      sortStat,
-      sortDirection,
+      tableState,
     });
 
     const leagueQuery = req.query.league ? pickString(req.query.league) : "";
     const pagination = buildPaginationLinks(result.page, result.totalPages, {
       basePath: "/transfers",
-      query: {
-        league: leagueQuery,
-        sort: isDefaultSort ? "" : sortStat,
-        dir: isDefaultSort ? "" : sortDirection,
-        filters: filters.length ? filtersParam : "",
-      },
+      query: { league: leagueQuery, ...tableQuery },
     });
 
     res.render("transfers", {
@@ -290,11 +270,9 @@ app.get("/transfers", async (req, res) => {
         : "Football Transfers | Generation Football",
       description: "Browse confirmed football player transfers, filter and sort by player, club, date and fee, including the clubs involved, transfer dates and reported fees.",
       // Filtered or re-sorted views are near-infinite permutations; keep them out of the index.
-      robots: filters.length || !isDefaultSort ? "noindex, follow" : undefined,
+      robots: hasFilters || !isDefaultSort ? "noindex, follow" : undefined,
       latestTransfers: result.rows,
-      transferSort: { stat: sortStat, dir: sortDirection },
-      hasTransferFilters: filters.length > 0,
-      transferTotal: result.total.toLocaleString("en-GB"),
+      transferCounts: { shown: result.total, total: result.allTotal },
       pagination,
       leagues: allDBLeagues.filter((league) => league.type === "league"),
       selectedLeagues,

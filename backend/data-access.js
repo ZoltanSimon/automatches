@@ -1830,90 +1830,76 @@ const TRANSFER_LIST_COLUMNS = `
 // Fee in € millions parsed from the API's free-text type ("€ 1.5M", "500K €", "2M"); NULL for
 // Free / Loan / N/A and anything else without a number. No literal "?" in here: this is spliced
 // into queries with placeholders, where mysql2 would take it for one (hence {0,1}).
+// The inner CAST to CHAR matters: MySQL 8.0 drops the decimals when REGEXP_SUBSTR's
+// result is cast straight to DECIMAL ("€ 50.7M" came out as 50).
 const TRANSFER_FEE_SQL = `(CASE WHEN pt.type REGEXP '[0-9]'
-  THEN CAST(REGEXP_SUBSTR(pt.type, '[0-9]+(\\\\.[0-9]+){0,1}') AS DECIMAL(14,3))
+  THEN CAST(CAST(REGEXP_SUBSTR(pt.type, '[0-9]+([.][0-9]+){0,1}') AS CHAR) AS DECIMAL(14,3))
     * (CASE WHEN pt.type REGEXP '[0-9] {0,1}[Mm]' THEN 1 WHEN pt.type REGEXP '[0-9] {0,1}[Kk]' THEN 0.001 ELSE 0.000001 END)
   END)`;
 
-// Filterable / sortable columns of the /transfers table, keyed by the header's data-stat.
-const TRANSFER_LIST_FIELDS = {
-  player: { kind: "text", sql: "pt.player_name" },
-  from: { kind: "text", sql: "pt.team_out_name" },
-  to: { kind: "text", sql: "pt.team_in_name" },
-  date: { kind: "date", sql: "pt.transfer_date" },
-  fee: { kind: "number", sql: TRANSFER_FEE_SQL },
+// SQL for each column of the /transfers table (shared/table-specs.js TRANSFER_COLUMNS).
+// The text columns use an accent-insensitive collation (utf8mb4_0900_ai_ci), so
+// LIKE '%muller%' finds "Müller", as the browser tables do.
+const TRANSFER_COLUMN_SQL = {
+  player: "pt.player_name",
+  from: "pt.team_out_name",
+  to: "pt.team_in_name",
+  date: "pt.transfer_date",
+  fee: TRANSFER_FEE_SQL,
 };
-
-export const TRANSFER_SORT_STATS = Object.keys(TRANSFER_LIST_FIELDS);
 
 function escapeLike(value) {
   return String(value).replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-// Turns one { stat, operator, min, max } filter into a SQL condition, or null when invalid.
-function transferFilterCondition(filter) {
-  const field = TRANSFER_LIST_FIELDS[filter?.stat];
-  if (!field) {
-    return null;
+// One normalized table filter (shared/table/filters.js) as SQL conditions.
+function transferFilterConditions(key, filter) {
+  const sql = TRANSFER_COLUMN_SQL[key];
+  if (!sql || !filter) {
+    return [];
   }
 
-  const min = String(filter.min ?? "").trim();
-  const max = String(filter.max ?? "").trim();
-
-  if (field.kind === "text") {
-    if (!min) return null;
-    const pattern = `%${escapeLike(min.slice(0, 60))}%`;
-    if (filter.operator === "contains") return { sql: `${field.sql} LIKE ?`, params: [pattern] };
-    if (filter.operator === "ncontains") return { sql: `COALESCE(${field.sql}, '') NOT LIKE ?`, params: [pattern] };
-    return null;
+  if ("q" in filter) {
+    const pattern = `%${escapeLike(String(filter.q).slice(0, 60))}%`;
+    return filter.op === "excludes"
+      ? [{ sql: `COALESCE(${sql}, '') NOT LIKE ?`, params: [pattern] }]
+      : [{ sql: `${sql} LIKE ?`, params: [pattern] }];
   }
 
-  const parse = field.kind === "date"
-    ? (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null)
-    : (value) => (value !== "" && Number.isFinite(Number(value)) ? Number(value) : null);
-  const low = parse(min);
-  const high = parse(max);
-
-  switch (filter.operator) {
-    case "gte":
-      return low !== null ? { sql: `${field.sql} >= ?`, params: [low] } : null;
-    case "lte": {
-      const bound = high ?? low;
-      return bound !== null ? { sql: `${field.sql} <= ?`, params: [bound] } : null;
-    }
-    case "between":
-      if (low === null || high === null) return null;
-      return { sql: `${field.sql} BETWEEN ? AND ?`, params: low <= high ? [low, high] : [high, low] };
-    case "eq":
-      return low !== null ? { sql: `${field.sql} = ?`, params: [low] } : null;
-    case "neq":
-      return low !== null && field.kind === "number" ? { sql: `${field.sql} <> ?`, params: [low] } : null;
-    default:
-      return null;
+  const conditions = [];
+  if ("min" in filter || "max" in filter) {
+    if (filter.min !== null) conditions.push({ sql: `${sql} >= ?`, params: [filter.min] });
+    if (filter.max !== null) conditions.push({ sql: `${sql} <= ?`, params: [filter.max] });
   }
+  if ("from" in filter || "to" in filter) {
+    if (filter.from) conditions.push({ sql: `${sql} >= ?`, params: [filter.from] });
+    // "to" includes the whole day.
+    if (filter.to) conditions.push({ sql: `${sql} < DATE_ADD(?, INTERVAL 1 DAY)`, params: [filter.to] });
+  }
+  return conditions;
 }
 
-function transferOrderBy(sortStat, sortDirection) {
-  const dir = sortDirection === "asc" ? "ASC" : "DESC";
-  const field = TRANSFER_LIST_FIELDS[sortStat] || TRANSFER_LIST_FIELDS.date;
-  // Rows without a value go last either way; ties fall back to newest first.
-  return `${field.sql} IS NULL, ${field.sql} ${dir}, pt.transfer_date DESC, pt.id DESC`;
+function transferOrderBy(sorts) {
+  const order = (sorts || [])
+    .filter((sort) => TRANSFER_COLUMN_SQL[sort.key])
+    // Rows without a value go last either way.
+    .map(({ key, dir }) => `${TRANSFER_COLUMN_SQL[key]} IS NULL, ${TRANSFER_COLUMN_SQL[key]} ${dir === "asc" ? "ASC" : "DESC"}`);
+  // Ties (and "no sort") fall back to newest first.
+  return [...order, "pt.transfer_date DESC", "pt.id DESC"].join(", ");
 }
 
 // Paginated transfer list for the /transfers page.
-// filters: [{ stat, operator, min, max }] with stat in TRANSFER_LIST_FIELDS; invalid ones are ignored.
-// sortStat: one of TRANSFER_SORT_STATS (default date), sortDirection: "asc" | "desc".
+// tableState: { sorts, filters } as decoded by shared/table/state.js readState() with
+// the TRANSFER_COLUMNS spec, so only known columns and valid filters arrive here.
 export async function getTransfersPage({
   page = 1,
   pageSize = 50,
   leagueIDs = [],
-  filters = [],
-  sortStat = "date",
-  sortDirection = "desc",
+  tableState = { sorts: [{ key: "date", dir: "desc" }], filters: {} },
 } = {}) {
   const safePageSize = Math.min(Math.max(Math.floor(Number(pageSize)) || 50, 1), 200);
   const requestedPage = Math.max(Math.floor(Number(page)) || 1, 1);
-  const emptyResult = { rows: [], total: 0, page: 1, totalPages: 1, pageSize: safePageSize };
+  const emptyResult = { rows: [], total: 0, allTotal: 0, page: 1, totalPages: 1, pageSize: safePageSize };
 
   const leagueFilter = await buildTransferLeagueFilter(leagueIDs);
   if (leagueFilter?.empty) {
@@ -1928,15 +1914,17 @@ export async function getTransfersPage({
     params.push(...leagueFilter.params);
   }
 
-  for (const filter of Array.isArray(filters) ? filters : []) {
-    const condition = transferFilterCondition(filter);
-    if (condition) {
+  const baseConditions = conditions.length;
+  const baseParams = params.length;
+  for (const [key, filter] of Object.entries(tableState?.filters || {})) {
+    for (const condition of transferFilterConditions(key, filter)) {
       conditions.push(condition.sql);
       params.push(...condition.params);
     }
   }
 
-  const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const whereFor = (list) => (list.length ? `WHERE ${list.join(" AND ")}` : "");
+  const whereSql = whereFor(conditions);
 
   try {
     const [[countRow]] = await pool.query(
@@ -1944,6 +1932,15 @@ export async function getTransfersPage({
       params,
     );
     const total = Number(countRow?.total) || 0;
+    // With filters on, also count everything they could match ("Showing 12 of 3,400").
+    let allTotal = total;
+    if (conditions.length > baseConditions) {
+      const [[allRow]] = await pool.query(
+        `SELECT COUNT(*) AS total FROM Player_Transfer pt ${whereFor(conditions.slice(0, baseConditions))}`,
+        params.slice(0, baseParams),
+      );
+      allTotal = Number(allRow?.total) || 0;
+    }
     const totalPages = Math.max(Math.ceil(total / safePageSize), 1);
     const currentPage = Math.min(requestedPage, totalPages);
 
@@ -1953,7 +1950,7 @@ export async function getTransfersPage({
        LEFT JOIN Player p ON p.id = pt.player_id
        LEFT JOIN Team nation ON nation.ID = p.nation
        ${whereSql}
-       ORDER BY ${transferOrderBy(sortStat, sortDirection)}
+       ORDER BY ${transferOrderBy(tableState?.sorts)}
        LIMIT ? OFFSET ?`,
       [...params, safePageSize, (currentPage - 1) * safePageSize],
     );
@@ -1963,6 +1960,7 @@ export async function getTransfersPage({
     return {
       rows: withoutAgeGroupNation(rows.filter((row) => !isPlayerNamePlaceholderTransfer(row))),
       total,
+      allTotal,
       page: currentPage,
       totalPages,
       pageSize: safePageSize,

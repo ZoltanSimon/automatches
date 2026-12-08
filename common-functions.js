@@ -65,19 +65,6 @@ export function htmlDecode(input) {
   return txt.value;
 }
 
-export function parseColumnIndex(value) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-export function normalizeSortDirection(value, fallback = "desc") {
-  return String(value || fallback).toLowerCase() === "asc" ? "asc" : "desc";
-}
-
-export function getNextSortDirection(isSameTarget, currentDirection = "desc") {
-  return isSameTarget && currentDirection === "desc" ? "asc" : "desc";
-}
-
 export function getPageQueryParams() {
   return new URLSearchParams(window.location.search);
 }
@@ -91,44 +78,6 @@ export function navigateWithUpdatedQuery(updateParams) {
   window.location.href = nextQuery
     ? `${window.location.pathname}?${nextQuery}`
     : window.location.pathname;
-}
-
-export function encodeCompactStatFilters(filters, includeColumnIndex = false) {
-  return (Array.isArray(filters) ? filters : [])
-    .map((filter) => {
-      const parts = [
-        String(filter?.stat || ""),
-        String(filter?.operator || ""),
-        String(filter?.min || ""),
-        String(filter?.max || ""),
-      ];
-
-      if (includeColumnIndex) {
-        const columnIndex = parseColumnIndex(filter?.columnIndex);
-        parts.push(columnIndex !== null ? String(columnIndex) : "");
-      }
-
-      return parts.join("~");
-    })
-    .join("|");
-}
-
-export function decodeCompactStatFilters(serializedFilters, normalizeFilter, includeColumnIndex = false) {
-  if (!serializedFilters || typeof normalizeFilter !== "function") {
-    return [];
-  }
-
-  return serializedFilters
-    .split("|")
-    .map((segment) => {
-      const [stat = "", operator = "", min = "", max = "", columnIndex = ""] = segment.split("~");
-      return normalizeFilter(
-        includeColumnIndex
-          ? { stat, operator, min, max, columnIndex }
-          : { stat, operator, min, max },
-      );
-    })
-    .filter(Boolean);
 }
 
 export function truncate(str, n) {
@@ -220,9 +169,10 @@ export function paginateTable(root, options = {}) {
 
   const pageSize = Number(options.pageSize) > 0 ? Number(options.pageSize) : DEFAULT_TABLE_PAGE_SIZE;
   const rowSelector = options.rowSelector || "tbody tr";
+  // Rows hidden by a table filter (components/table) never take up a page slot.
   const isRowEligible = typeof options.isRowEligible === "function"
-    ? options.isRowEligible
-    : () => true;
+    ? (row) => row.dataset.dtFiltered !== "1" && options.isRowEligible(row)
+    : (row) => row.dataset.dtFiltered !== "1";
   const pagerHost = options.pagerHost
     || root.closest(".table-container")
     || root.parentElement
@@ -498,62 +448,6 @@ function updateOrAddMatch(matchArray, matchData) {
     matchArray[index] = matchData;
   } else {
     matchArray.push(matchData);
-  }
-}
-
-export function sortTable(n, td, table, startingRow = 1, secondaryColumn = null, thirdColumn = null) {
-  // 1. Fixed Direction Logic
-  // It checks the header for 'data-default-order'. If missing, it uses 'desc'.
-  const dir = td.getAttribute("data-default-order") || "desc";
-
-  // 2. Visual Polish
-  table.querySelectorAll("th").forEach((th) => th.classList.remove("asc", "desc"));
-  td.classList.add(dir);
-
-  // 3. Sort Logic
-  const rowsArray = Array.from(table.rows).slice(startingRow);
-  rowsArray.sort((rowA, rowB) => {
-    const x = parseFloat(rowA.cells[n].innerText) || 0;
-    const y = parseFloat(rowB.cells[n].innerText) || 0;
-
-    // If points are different, sort by points
-    if (x !== y) return dir === "asc" ? x - y : y - x;
-
-    // If points are equal, tie-break with Goal Difference (secondary - third)
-    if (secondaryColumn !== null && thirdColumn !== null) {
-      const gdA = (parseFloat(rowA.cells[secondaryColumn].innerText) || 0) - 
-                  (parseFloat(rowA.cells[thirdColumn].innerText) || 0);
-      const gdB = (parseFloat(rowB.cells[secondaryColumn].innerText) || 0) - 
-                  (parseFloat(rowB.cells[thirdColumn].innerText) || 0);
-      return dir === "asc" ? gdA - gdB : gdB - gdA;
-    }
-    return 0;
-  });
-
-  // 4. Update the DOM
-  const tbody = table.querySelector('tbody') || table;
-  rowsArray.forEach(row => tbody.appendChild(row));
-
-  document.dispatchEvent(
-    new CustomEvent("gf:table-sorted", {
-      detail: { tableId: table.id, header: td },
-    }),
-  );
-
-  // 5. Apply colors to the new positions
-  //recolorRows(table, startingRow);
-}
-
-function recolorRows(table, startingRow) {
-  for (let i = startingRow; i < table.rows.length; i++) {
-    const rank = i - startingRow + 1;
-    if (rank <= 8) {
-      table.rows[i].style.backgroundColor = '#A8DADC'; // Top Zone
-    } else if (rank <= 24) {
-      table.rows[i].style.backgroundColor = '#F1FAEE'; // Mid Zone
-    } else {
-      table.rows[i].style.backgroundColor = '';
-    }
   }
 }
 

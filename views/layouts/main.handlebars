@@ -45,6 +45,9 @@
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
   <link rel="stylesheet" href="{{{asset "/css/header.css"}}}" />
   <link rel="stylesheet" href="{{{asset "/css/style.css"}}}" />
+  {{!-- Versioned URLs for every browser module; must come before any module script. --}}
+  <script type="importmap">{{{importMap}}}</script>
+  <script type="module" src="{{{asset "/components/table/auto.js"}}}"></script>
 
   <script async
     src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5722075030849203"
@@ -214,11 +217,24 @@
       });
 
       // Fade the edge of a table that scrolls sideways, so it's clear there is more to see.
+      // Batched into one animation frame: reading scrollWidth right after a table
+      // re-sorts or filters forces a full layout, which takes seconds on big tables
+      // (admin Missing xG has 10k+ rows) when it runs after every update.
+      var scrollEdgesQueued = false;
       function updateScrollEdges() {
-        document.querySelectorAll('.table-container').forEach(function (box) {
-          var max = box.scrollWidth - box.clientWidth;
-          box.classList.toggle('can-scroll-right', max > 2 && box.scrollLeft < max - 2);
-          box.classList.toggle('can-scroll-left', max > 2 && box.scrollLeft > 2);
+        if (scrollEdgesQueued) return;
+        scrollEdgesQueued = true;
+        requestAnimationFrame(function () {
+          scrollEdgesQueued = false;
+          var boxes = Array.prototype.slice.call(document.querySelectorAll('.table-container'));
+          var edges = boxes.map(function (box) {
+            var max = box.scrollWidth - box.clientWidth;
+            return { right: max > 2 && box.scrollLeft < max - 2, left: max > 2 && box.scrollLeft > 2 };
+          });
+          boxes.forEach(function (box, i) {
+            box.classList.toggle('can-scroll-right', edges[i].right);
+            box.classList.toggle('can-scroll-left', edges[i].left);
+          });
         });
       }
 
@@ -229,7 +245,7 @@
       }, true);
       window.addEventListener('resize', updateScrollEdges);
       window.addEventListener('load', updateScrollEdges);
-      document.addEventListener('gf:table-sorted', updateScrollEdges);
+      document.addEventListener('gf:table-updated', updateScrollEdges);
       setTimeout(updateScrollEdges, 1500);
     })();
   </script>

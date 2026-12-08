@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300" role="img" aria-labelledby="t d" font-family="'Source Sans 3', 'Segoe UI', Arial, sans-serif">
+  <title id="t">The bar above a filtered table</title>
+  <desc id="d">A navy bar on top of a player table. From left to right: the selected league's logo, the count “38 of 486 players”, an outlined chip for the sort (Assists, high to low), two filled chips for the filters (Goals at least 10, Position Striker), each with a cross to remove it, and a Reset all link.</desc>
+  <rect width="800" height="300" fill="#FFFFFF"/>
+  <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient></defs>
+  <text x="32" y="40" font-size="24" font-weight="700" fill="#1D3557" text-anchor="start">What's applied, at a glance</text>
+  <text x="32" y="64" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="start">Click a chip to remove it, or Reset all to start over</text>
+  <path d="M38 122 H762 Q768 122 768 128 V178 H32 V128 Q32 122 38 122 Z" fill="#1D3557"/>
+  <text x="61.0" y="104" font-size="12" font-weight="700" fill="#4A5A70" text-anchor="middle" letter-spacing="1.2">LEAGUE</text>
+  <path d="M61.0 110V119" stroke="#A8DADC" stroke-width="2"/>
+  <text x="166.1" y="104" font-size="12" font-weight="700" fill="#4A5A70" text-anchor="middle" letter-spacing="1.2">COUNT</text>
+  <path d="M166.1 110V119" stroke="#A8DADC" stroke-width="2"/>
+  <text x="297.6" y="104" font-size="12" font-weight="700" fill="#4A5A70" text-anchor="middle" letter-spacing="1.2">SORT</text>
+  <path d="M297.6 110V119" stroke="#A8DADC" stroke-width="2"/>
+  <text x="497.3" y="104" font-size="12" font-weight="700" fill="#4A5A70" text-anchor="middle" letter-spacing="1.2">FILTERS</text>
+  <path d="M497.3 110V119" stroke="#A8DADC" stroke-width="2"/>
+  <text x="717.1" y="104" font-size="12" font-weight="700" fill="#4A5A70" text-anchor="middle" letter-spacing="1.2">RESET</text>
+  <path d="M717.1 110V119" stroke="#A8DADC" stroke-width="2"/>
+  <rect x="46" y="135" width="30" height="30" rx="4" fill="#FFFFFF"/>
+  <path d="M52 141h18v9c0 6-4 9-9 11c-5-2-9-5-9-11z" fill="#279B65"/>
+  <path d="M86 137V163" stroke="#A8DADC" stroke-opacity="0.45"/>
+  <text x="96" y="155" font-size="15" fill="#A8DADC"><tspan font-weight="700" fill="#F1FAEE">38</tspan> of 486 players</text>
+  <rect x="244.3" y="135" width="106.6" height="30" rx="15" fill="none" stroke="#A8DADC"/>
+  <g transform="translate(255.3 144.0) scale(0.750)" color="#A8DADC"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <text x="271.3" y="155" font-size="13" font-weight="600" fill="#F1FAEE">Assists</text>
+  <g transform="translate(331.9 145.0) scale(0.625)" color="#F1FAEE"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></g>
+  <rect x="356.9" y="135" width="114.0" height="30" rx="15" fill="#A8DADC" stroke="#A8DADC"/>
+  <text x="367.9" y="155" font-size="13" font-weight="600" fill="#1D3557"><tspan font-weight="700">Goals</tspan> ≥ 10</text>
+  <g transform="translate(451.9 145.0) scale(0.625)" color="#1D3557"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></g>
+  <rect x="476.9" y="135" width="160.8" height="30" rx="15" fill="#A8DADC" stroke="#A8DADC"/>
+  <text x="487.9" y="155" font-size="13" font-weight="600" fill="#1D3557"><tspan font-weight="700">Position</tspan> Striker</text>
+  <g transform="translate(618.7 145.0) scale(0.625)" color="#1D3557"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></g>
+  <text x="754" y="154" font-size="12" font-weight="700" fill="#A8DADC" text-anchor="end" letter-spacing="1" text-decoration="underline">RESET ALL</text>
+  <rect x="32" y="178" width="736" height="40" fill="#1D3557"/>
+  <text x="48" y="203.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="start">Player</text>
+  <text x="449.0" y="203.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="end">Goals</text>
+  <g transform="translate(453.0 192.5) scale(0.688)" color="#F1FAEE"><path fill="currentColor" d="M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z"/></g>
+  <path d="M500 178 H632 V218 H500 V178 Z" fill="#457B9D"/>
+  <rect x="500" y="215" width="132" height="3" fill="#A8DADC"/>
+  <text x="590.0" y="203.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="end">Assists</text>
+  <g transform="translate(594.0 192.5) scale(0.688)" color="#A8DADC"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <text x="700" y="203.1" font-size="15" font-weight="700" fill="#F1FAEE" text-anchor="middle">Rating</text>
+  <rect x="32" y="218" width="736" height="44" fill="#FFFFFF" stroke="#D5E3EA"/>
+  <text x="48" y="246" font-size="16" font-weight="700" fill="#1D3557" text-anchor="start">Player E</text>
+  <text x="434" y="246" font-size="16" font-weight="600" fill="#101D30" text-anchor="middle">14</text>
+  <text x="566" y="246" font-size="16" font-weight="600" fill="#101D30" text-anchor="middle">12</text>
+  <text x="700" y="246" font-size="16" font-weight="600" fill="#101D30" text-anchor="middle">7.4</text>
+  <rect x="32" y="262" width="736" height="44" fill="#F1FAEE" stroke="#D5E3EA"/>
+  <text x="48" y="290" font-size="16" font-weight="700" fill="#1D3557" text-anchor="start">Player F</text>
+  <text x="434" y="290" font-size="16" font-weight="600" fill="#101D30" text-anchor="middle">10</text>
+  <text x="566" y="290" font-size="16" font-weight="600" fill="#101D30" text-anchor="middle">9</text>
+  <text x="700" y="290" font-size="16" font-weight="600" fill="#101D30" text-anchor="middle">7.1</text>
+  <rect x="0" y="234" width="800" height="92" fill="url(#fade)"/>
+</svg>

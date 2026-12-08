@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="t d" font-family="'Source Sans 3', 'Segoe UI', Arial, sans-serif">
+  <title id="t">The four kinds of column filter</title>
+  <desc id="d">Four filter panels. Text: Contains “muller” on the Player column, which finds Thomas Müller because case and accents are ignored. Numbers: a minimum of 10 on the Goals column. Dates: from 1 July 2026 on the transfer Date column. Checklist: All attackers ticked on the Position column, which ticks ST, LW and RW.</desc>
+  <rect width="800" height="500" fill="#FFFFFF"/>
+  <text x="32" y="40" font-size="24" font-weight="700" fill="#1D3557" text-anchor="start">Each column gets the filter that fits it</text>
+  <text x="32" y="64" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="start">Text, numbers, dates or a checklist, picked from what the column holds</text>
+  <rect x="32" y="92" width="360" height="188" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <rect x="48" y="108" width="57" height="26" rx="4" fill="#1D3557"/>
+  <text x="59" y="126" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="1">TEXT</text>
+  <text x="117.2" y="127" font-size="15" font-weight="600" fill="#4A5A70" text-anchor="start">Player column</text>
+  <text x="48" y="162" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start">Match</text>
+  <rect x="48.5" y="170.5" width="135" height="34" rx="4" fill="#FFFFFF" stroke="#4A5A70"/>
+  <text x="58" y="192.44" font-size="16" font-weight="600" fill="#101D30" text-anchor="start">Contains</text>
+  <g transform="translate(162.0 181.0) scale(0.750)" color="#4A5A70"><path fill="currentColor" d="M8 13l5-7H3z"/></g>
+  <text x="196" y="162" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start">Player</text>
+  <rect x="196.5" y="170.5" width="179" height="34" rx="4" fill="#FFFFFF" stroke="#4A5A70"/>
+  <text x="206" y="192.44" font-size="16" font-weight="600" fill="#101D30" text-anchor="start">muller</text>
+  <text x="48" y="228" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start">Or pick “Doesn't contain” to hide rows</text>
+  <rect x="48" y="238" width="328" height="28" rx="4" fill="#F1FAEE"/>
+  <g transform="translate(58.0 244.0) scale(1.000)" color="#457B9D"><path fill="currentColor" d="M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z"/></g>
+  <text x="82" y="257" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">“muller” finds Thomas Müller</text>
+  <rect x="408" y="92" width="360" height="188" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <rect x="424" y="108" width="84" height="26" rx="4" fill="#1D3557"/>
+  <text x="435" y="126" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="1">NUMBERS</text>
+  <text x="519.6" y="127" font-size="15" font-weight="600" fill="#4A5A70" text-anchor="start">Goals column</text>
+  <text x="424" y="162" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start">Min goals</text>
+  <rect x="424.5" y="170.5" width="157" height="34" rx="4" fill="#FFFFFF" stroke="#4A5A70"/>
+  <text x="434" y="192.44" font-size="16" font-weight="600" fill="#101D30" text-anchor="start">10</text>
+  <text x="594" y="162" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start">Max goals</text>
+  <rect x="594.5" y="170.5" width="157" height="34" rx="4" fill="#FFFFFF" stroke="#4A5A70"/>
+  <text x="604" y="192.44" font-size="16" font-weight="400" fill="#8392A6" text-anchor="start">31</text>
+  <text x="424" y="228" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start">Values in this table: 0 to 31</text>
+  <rect x="424" y="238" width="328" height="28" rx="4" fill="#F1FAEE"/>
+  <g transform="translate(434.0 244.0) scale(1.000)" color="#457B9D"><path fill="currentColor" d="M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z"/></g>
+  <text x="458" y="257" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Players with 10 or more goals</text>
+  <rect x="32" y="296" width="360" height="188" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <rect x="48" y="312" width="66" height="26" rx="4" fill="#1D3557"/>
+  <text x="59" y="330" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="1">DATES</text>
+  <text x="126" y="331" font-size="15" font-weight="600" fill="#4A5A70" text-anchor="start">Date column (transfers)</text>
+  <text x="48" y="366" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start">From</text>
+  <rect x="48.5" y="374.5" width="157" height="34" rx="4" fill="#FFFFFF" stroke="#4A5A70"/>
+  <text x="58" y="396.44" font-size="16" font-weight="600" fill="#101D30" text-anchor="start">01/07/2026</text>
+  <text x="218" y="366" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start">To</text>
+  <rect x="218.5" y="374.5" width="157" height="34" rx="4" fill="#FFFFFF" stroke="#4A5A70"/>
+  <text x="228" y="396.44" font-size="16" font-weight="400" fill="#8392A6" text-anchor="start">dd/mm/yyyy</text>
+  <text x="48" y="432" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start">Both end dates are included</text>
+  <rect x="48" y="442" width="328" height="28" rx="4" fill="#F1FAEE"/>
+  <g transform="translate(58.0 448.0) scale(1.000)" color="#457B9D"><path fill="currentColor" d="M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z"/></g>
+  <text x="82" y="461" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Transfers from 1 July 2026 onwards</text>
+  <rect x="408" y="296" width="360" height="188" rx="8" fill="#FFFFFF" stroke="#D5E3EA" stroke-width="1.5"/>
+  <rect x="424" y="312" width="101" height="26" rx="4" fill="#1D3557"/>
+  <text x="435" y="330" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="1">CHECKLIST</text>
+  <text x="537.2" y="331" font-size="15" font-weight="600" fill="#4A5A70" text-anchor="start">Position column</text>
+  <rect x="424" y="358" width="18" height="18" rx="3" fill="#457B9D"/>
+  <path d="M428 367.5l3.5 3.5L438 363.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="452" y="373" font-size="16" font-weight="700" fill="#1D3557" text-anchor="start">All attackers</text>
+  <rect x="444" y="390" width="18" height="18" rx="3" fill="#457B9D"/>
+  <path d="M448 399.5l3.5 3.5L458 395.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="472" y="405" font-size="16" font-weight="600" fill="#101D30" text-anchor="start">ST</text>
+  <rect x="528" y="390" width="18" height="18" rx="3" fill="#457B9D"/>
+  <path d="M532 399.5l3.5 3.5L542 395.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="556" y="405" font-size="16" font-weight="600" fill="#101D30" text-anchor="start">LW</text>
+  <rect x="612" y="390" width="18" height="18" rx="3" fill="#457B9D"/>
+  <path d="M616 399.5l3.5 3.5L626 395.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="640" y="405" font-size="16" font-weight="600" fill="#101D30" text-anchor="start">RW</text>
+  <text x="424" y="432" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start">Long lists, like nations, get a search box</text>
+  <rect x="424" y="442" width="328" height="28" rx="4" fill="#F1FAEE"/>
+  <g transform="translate(434.0 448.0) scale(1.000)" color="#457B9D"><path fill="currentColor" d="M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z"/></g>
+  <text x="458" y="461" font-size="15" font-weight="700" fill="#1D3557" text-anchor="start">Strikers and wingers only</text>
+</svg>

@@ -1,8 +1,8 @@
-import { renderActiveViewChips } from "../components/player-list.js";
+import { renderLeagueChips } from "../components/league-chips.js";
 import { addLeagues, addTablePagination, setupLeagueListToggleButtons } from "../common-functions.js";
 
 addLeagues("pleague");
-renderActiveViewChips({ leaguesOnly: true });
+renderLeagueChips();
 setupLeagueListToggleButtons();
 document.getElementById("match-list").style.visibility = "visible";
 

@@ -575,7 +575,480 @@ function competitionsCard() {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Sorting and filtering tables. Same shapes and colours as the real table UI
+// (components/table/icons.js, css/_data-table.scss).
+// ---------------------------------------------------------------------------
+const TABLE_ICON_PATHS = {
+  down: `<path fill="currentColor" d="M8 13l5-7H3z"/>`,
+  up: `<path fill="currentColor" d="M8 3l5 7H3z"/>`,
+  funnel: `<path fill="currentColor" d="M1.5 2h13L9.5 8v5.5l-3-1.75V8L1.5 2z"/>`,
+  funnelOutline: `<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2.25 2.75h11.5L9 8.25v4.5l-2-1.2v-3.3z"/>`,
+  close: `<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/>`,
+};
+
+// An icon from the 16×16 set, `size` px wide, top-left corner at (x, y).
+function tableIcon(name, x, y, size, colour) {
+  return `  <g transform="translate(${fmt(x, 1)} ${fmt(y, 1)}) scale(${fmt(size / 16, 3)})" color="${colour}">${TABLE_ICON_PATHS[name]}</g>`;
+}
+
+// Rough text width, for laying out chips. An SVG shown with <img> can't load the
+// web font, so this is sized for the fallbacks (Segoe UI, Arial), which are wider.
+const textWidth = (content, size, bold = false) => String(content).length * size * (bold ? 0.6 : 0.55);
+
+// Rectangle with its own radius per corner: { tl, tr, br, bl }.
+function roundRect(x, y, w, h, { tl = 0, tr = 0, br = 0, bl = 0 } = {}, attrs = "") {
+  const d = [
+    `M${x + tl} ${y}`, `H${x + w - tr}`, tr ? `Q${x + w} ${y} ${x + w} ${y + tr}` : "",
+    `V${y + h - br}`, br ? `Q${x + w} ${y + h} ${x + w - br} ${y + h}` : "",
+    `H${x + bl}`, bl ? `Q${x} ${y + h} ${x} ${y + h - bl}` : "",
+    `V${y + tl}`, tl ? `Q${x} ${y} ${x + tl} ${y}` : "", "Z",
+  ].filter(Boolean).join(" ");
+  return `  <path d="${d}" ${attrs}/>`;
+}
+
+// One header cell: navy, or lighter blue with an underline when sorted. A small
+// arrow (sorted) or funnel (filtered) follows the label, as on the site.
+function tableHeaderCell(x, y, w, h, label, { dir = null, filtered = false, rank = null, size = 16, align = "middle", corners = {} } = {}) {
+  const parts = [];
+  if (dir) {
+    parts.push(roundRect(x, y, w, h, corners, `fill="${C.blue}"`));
+    parts.push(`  <rect x="${x}" y="${y + h - 3}" width="${w}" height="3" fill="${C.lightBlue}"/>`);
+  }
+  const icon = dir ? (dir === "asc" ? "up" : "down") : filtered ? "funnel" : null;
+  const iconSize = Math.round(size * 0.7);
+  const rankSize = Math.round(size * 0.75);
+  const baseline = y + h / 2 + size * 0.34;
+  if (align === "start" || !icon) {
+    const anchor = align === "start" ? "start" : "middle";
+    parts.push(text(align === "start" ? x + 16 : x + w / 2, baseline, label, { size, weight: 700, fill: C.lightest, anchor }));
+    return parts.join("\n");
+  }
+  // The label is anchored at its end, so the icon never overlaps it whatever
+  // font the viewer has; only the centring of the group is estimated.
+  const labelW = textWidth(label, size, true);
+  const extraW = 4 + iconSize + (rank ? 2 + textWidth(rank, rankSize, true) : 0);
+  const labelEnd = x + w / 2 + (labelW - extraW) / 2;
+  parts.push(text(fmt(labelEnd, 1), baseline, label, { size, weight: 700, fill: C.lightest, anchor: "end" }));
+  parts.push(tableIcon(icon, labelEnd + 4, y + h / 2 - iconSize / 2, iconSize, dir ? C.lightBlue : C.lightest));
+  if (rank) parts.push(text(fmt(labelEnd + 6 + iconSize, 1), baseline - 1, rank, { size: rankSize, weight: 700, fill: C.lightBlue }));
+  return parts.join("\n");
+}
+
+// The floating [sort | filter] bar that appears above a header.
+function headerControls(x, y, button, { sortActive = false } = {}) {
+  const pad = 4;
+  const width = pad * 3 + button * 2;
+  const height = pad * 2 + button;
+  const iconSize = Math.round(button * 0.5);
+  const inset = (button - iconSize) / 2;
+  return [
+    `  <rect x="${x}" y="${y + 3}" width="${width}" height="${height}" rx="7" fill="${C.text}" fill-opacity="0.18"/>`,
+    `  <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="7" fill="${C.darkBlue}" stroke="${C.lightest}"/>`,
+    `  <rect x="${x + pad}" y="${y + pad}" width="${button}" height="${button}" rx="4" fill="${sortActive ? C.lightBlue : C.darkBlue}" stroke="${sortActive ? C.lightBlue : C.blue}"/>`,
+    tableIcon("down", x + pad + inset, y + pad + inset, iconSize, sortActive ? C.darkBlue : C.lightest),
+    `  <rect x="${x + pad * 2 + button}" y="${y + pad}" width="${button}" height="${button}" rx="4" fill="${C.darkBlue}" stroke="${C.blue}"/>`,
+    tableIcon("funnelOutline", x + pad * 2 + button + inset, y + pad + inset, iconSize, C.lightest),
+  ].join("\n");
+}
+
+function checkbox(x, y, checked) {
+  return checked
+    ? `  <rect x="${x}" y="${y}" width="18" height="18" rx="3" fill="${C.blue}"/>\n  <path d="M${x + 4} ${y + 9.5}l3.5 3.5L${x + 14} ${y + 5.5}" fill="none" stroke="${C.white}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `  <rect x="${x + 0.5}" y="${y + 0.5}" width="17" height="17" rx="3" fill="${C.white}" stroke="${C.muted}"/>`;
+}
+
+// A labelled form field: small label, then the box with a value or a grey placeholder.
+function inputField(x, y, w, label, value, { placeholder = false, caret = false, size = 16, boxH = 34 } = {}) {
+  return [
+    text(x, y, label, { size: 13, weight: 700, fill: C.muted }),
+    `  <rect x="${x + 0.5}" y="${y + 8.5}" width="${w - 1}" height="${boxH}" rx="4" fill="${C.white}" stroke="${C.muted}"/>`,
+    text(x + 10, y + 8 + boxH / 2 + size * 0.34, value, { size, weight: placeholder ? 400 : 600, fill: placeholder ? "#8392A6" : C.text }),
+    caret ? tableIcon("down", x + w - 22, y + 8 + boxH / 2 - 6, 12, C.muted) : "",
+  ].filter(Boolean).join("\n");
+}
+
+const PLAYER_ROWS = [
+  // name, apps, goals, assists, rating — in the table's original order
+  ["Player A", 31, 11, 4, "7.0"],
+  ["Player B", 30, 18, 6, "7.5"],
+  ["Player C", 25, 9, 7, "6.9"],
+  ["Player D", 28, 14, 9, "7.3"],
+];
+
+function tableFiltersHeader() {
+  const y0 = 160;
+  const headH = 44;
+  const rowH = 50;
+  const cols = [
+    { label: "Player", x: 32, w: 268 },
+    { label: "Apps", x: 300, w: 117, filtered: true },
+    { label: "Goals", x: 417, w: 117, dir: "desc" },
+    { label: "Assists", x: 534, w: 117 },
+    { label: "Rating", x: 651, w: 117 },
+  ];
+  const rows = [...PLAYER_ROWS].sort((a, b) => b[2] - a[2]);
+  const goals = cols[2];
+  const button = 30;
+  const barW = 4 * 3 + button * 2;
+  const barX = goals.x + goals.w / 2 - barW / 2;
+  const barY = y0 - 10 - (button + 8);
+  const header = cols.map((col, index) => tableHeaderCell(col.x, y0, col.w, headH, col.label, {
+    dir: col.dir, filtered: col.filtered, align: index === 0 ? "start" : "middle",
+  }));
+  const body = rows.map((row, rowIndex) => {
+    const y = y0 + headH + rowIndex * rowH;
+    return [
+      `  <rect x="32" y="${y}" width="736" height="${rowH}" fill="${rowIndex % 2 ? C.lightest : C.white}"/>`,
+      text(48, y + 31, row[0], { size: 18, weight: 700, fill: C.darkBlue }),
+      ...row.slice(1).map((value, index) => text(cols[index + 1].x + cols[index + 1].w / 2, y + 31, value, { size: 18, weight: 600, anchor: "middle" })),
+    ].join("\n");
+  });
+  const tableH = headH + rows.length * rowH;
+  return svg({
+    width: 800,
+    height: 430,
+    title: "Sort and filter controls on a table header",
+    desc: "A player table sorted by goals, high to low. The Goals header is a lighter blue with a small down arrow, and the Apps header has a small funnel because it is filtered. Above the Goals header floats a small bar with two buttons: sort, highlighted because the column is sorted, and filter.",
+    body: [
+      heading("Every column sorts and filters", "Hover a column header (or tap it on a phone) to show its two buttons"),
+      roundRect(32, y0, 736, headH, { tl: 6, tr: 6 }, `fill="${C.darkBlue}"`),
+      ...header,
+      ...body,
+      `  <rect x="32" y="${y0}" width="736" height="${tableH}" rx="6" fill="none" stroke="${C.grid}"/>`,
+      headerControls(barX, barY, button, { sortActive: true }),
+      text(barX - 16, barY + 16, "Sort", { size: 16, weight: 700, fill: C.darkBlue, anchor: "end" }),
+      text(barX - 16, barY + 36, "High to low, low to high, off", { size: 15, fill: C.muted, anchor: "end" }),
+      text(barX + barW + 16, barY + 16, "Filter", { size: 16, weight: 700, fill: C.darkBlue }),
+      text(barX + barW + 16, barY + 36, "Show only the rows you want", { size: 15, fill: C.muted }),
+    ].join("\n"),
+  });
+}
+
+function tableFiltersSortCycle() {
+  const panelW = 220;
+  const xs = [32, 290, 548];
+  const headY = 124;
+  const headH = 36;
+  const rowH = 34;
+  const byGoals = (dir) => [...PLAYER_ROWS].sort((a, b) => (dir === "asc" ? a[2] - b[2] : b[2] - a[2]));
+  const panels = [
+    { step: "1st click", dir: "desc", rows: byGoals("desc"), title: "High to low", sub: "Most goals first" },
+    { step: "2nd click", dir: "asc", rows: byGoals("asc"), title: "Low to high", sub: "Fewest goals first" },
+    { step: "3rd click", dir: null, rows: PLAYER_ROWS, title: "Original order", sub: "As the table first loaded" },
+  ];
+  const parts = panels.map((panel, index) => {
+    const x = xs[index];
+    const goalsX = x + 140;
+    const out = [
+      `  <rect x="${x}" y="84" width="92" height="26" rx="13" fill="${C.lightest}" stroke="${C.lightBlue}"/>`,
+      text(x + 46, 102, panel.step, { size: 14, weight: 700, anchor: "middle", fill: C.darkBlue }),
+      roundRect(x, headY, panelW, headH, { tl: 6, tr: 6 }, `fill="${C.darkBlue}"`),
+      tableHeaderCell(x, headY, 140, headH, "Player", { size: 15, align: "start" }),
+      tableHeaderCell(goalsX, headY, panelW - 140, headH, "Goals", { size: 15, dir: panel.dir, corners: { tr: 6 } }),
+    ];
+    panel.rows.forEach((row, rowIndex) => {
+      const y = headY + headH + rowIndex * rowH;
+      out.push(`  <rect x="${x}" y="${y}" width="${panelW}" height="${rowH}" fill="${rowIndex % 2 ? C.lightest : C.white}"/>`);
+      out.push(text(x + 16, y + 22, row[0], { size: 15, weight: 700, fill: C.darkBlue }));
+      out.push(text(goalsX + 40, y + 22, row[2], { size: 15, weight: 600, anchor: "middle" }));
+    });
+    out.push(`  <rect x="${x}" y="${headY}" width="${panelW}" height="${headH + rowH * 4}" rx="6" fill="none" stroke="${C.grid}"/>`);
+    out.push(text(x + panelW / 2, 322, panel.title, { size: 17, weight: 700, anchor: "middle", fill: C.darkBlue }));
+    out.push(text(x + panelW / 2, 342, panel.sub, { size: 15, anchor: "middle", fill: C.muted }));
+    if (index < panels.length - 1) {
+      const ax = x + panelW + 8;
+      const ay = headY + (headH + rowH * 4) / 2;
+      out.push(`  <path d="M${ax} ${ay}H${ax + 18}" stroke="${C.blue}" stroke-width="2.5"/>`);
+      out.push(`  <path d="M${ax + 16} ${ay - 6}l7 6-7 6z" fill="${C.blue}"/>`);
+    }
+    return out.join("\n");
+  });
+
+  const boxY = 368;
+  return svg({
+    width: 800,
+    height: 440,
+    title: "Clicking a header cycles the sort",
+    desc: "Three clicks on the Goals header. The first sorts high to low (18, 14, 11, 9), the second low to high (9, 11, 14, 18), and the third returns the table to its original order. Shift and click a second header to sort by two columns; the headers then show the numbers 1 and 2.",
+    body: [
+      heading("Click a header to cycle the sort", "Numbers and dates start high to low; names start A to Z"),
+      ...parts,
+      `  <rect x="32" y="${boxY}" width="736" height="56" rx="8" fill="${C.lightest}" stroke="${C.lightBlue}"/>`,
+      `  <text x="48" y="${boxY + 34}" font-size="17" fill="${C.darkBlue}"><tspan font-weight="700">Shift + click</tspan> another header to add a tiebreaker</text>`,
+      roundRect(536, boxY + 12, 104, 32, { tl: 4, tr: 4, br: 4, bl: 4 }, `fill="${C.darkBlue}"`),
+      tableHeaderCell(536, boxY + 12, 104, 32, "Goals", { size: 15, dir: "desc", rank: "1", corners: { tl: 4, tr: 4, br: 4, bl: 4 } }),
+      tableHeaderCell(648, boxY + 12, 104, 32, "Assists", { size: 15, dir: "desc", rank: "2", corners: { tl: 4, tr: 4, br: 4, bl: 4 } }),
+    ].join("\n"),
+  });
+}
+
+function tableFiltersTypes() {
+  const cards = [
+    {
+      kind: "TEXT", column: "Player column",
+      body: (x, y) => [
+        inputField(x + 16, y + 70, 136, "Match", "Contains", { caret: true }),
+        inputField(x + 164, y + 70, 180, "Player", "muller"),
+        text(x + 16, y + 136, "Or pick “Doesn't contain” to hide rows", { size: 13, fill: C.muted }),
+      ],
+      result: "“muller” finds Thomas Müller",
+    },
+    {
+      kind: "NUMBERS", column: "Goals column",
+      body: (x, y) => [
+        inputField(x + 16, y + 70, 158, "Min goals", "10"),
+        inputField(x + 186, y + 70, 158, "Max goals", "31", { placeholder: true }),
+        text(x + 16, y + 136, "Values in this table: 0 to 31", { size: 13, fill: C.muted }),
+      ],
+      result: "Players with 10 or more goals",
+    },
+    {
+      kind: "DATES", column: "Date column (transfers)",
+      body: (x, y) => [
+        inputField(x + 16, y + 70, 158, "From", "01/07/2026"),
+        inputField(x + 186, y + 70, 158, "To", "dd/mm/yyyy", { placeholder: true }),
+        text(x + 16, y + 136, "Both end dates are included", { size: 13, fill: C.muted }),
+      ],
+      result: "Transfers from 1 July 2026 onwards",
+    },
+    {
+      kind: "CHECKLIST", column: "Position column",
+      body: (x, y) => [
+        checkbox(x + 16, y + 62, true),
+        text(x + 44, y + 77, "All attackers", { size: 16, weight: 700, fill: C.darkBlue }),
+        ...["ST", "LW", "RW"].flatMap((label, index) => [
+          checkbox(x + 36 + index * 84, y + 94, true),
+          text(x + 64 + index * 84, y + 109, label, { size: 16, weight: 600 }),
+        ]),
+        text(x + 16, y + 136, "Long lists, like nations, get a search box", { size: 13, fill: C.muted }),
+      ],
+      result: "Strikers and wingers only",
+    },
+  ];
+  const parts = cards.map((card, index) => {
+    const x = 32 + (index % 2) * 376;
+    const y = 92 + Math.floor(index / 2) * 204;
+    const tagW = textWidth(card.kind, 13, true) + card.kind.length + 22; // + letter spacing
+    return [
+      `  <rect x="${x}" y="${y}" width="360" height="188" rx="8" fill="${C.white}" stroke="${C.grid}" stroke-width="1.5"/>`,
+      `  <rect x="${x + 16}" y="${y + 16}" width="${fmt(tagW, 0)}" height="26" rx="4" fill="${C.darkBlue}"/>`,
+      text(x + 27, y + 34, card.kind, { size: 13, weight: 700, fill: C.white, extra: `letter-spacing="1"` }),
+      text(x + 16 + tagW + 12, y + 35, card.column, { size: 15, weight: 600, fill: C.muted }),
+      ...card.body(x, y),
+      `  <rect x="${x + 16}" y="${y + 146}" width="328" height="28" rx="4" fill="${C.lightest}"/>`,
+      tableIcon("funnel", x + 26, y + 152, 16, C.blue),
+      text(x + 50, y + 165, card.result, { size: 15, weight: 700, fill: C.darkBlue }),
+    ].join("\n");
+  });
+  return svg({
+    width: 800,
+    height: 500,
+    title: "The four kinds of column filter",
+    desc: "Four filter panels. Text: Contains “muller” on the Player column, which finds Thomas Müller because case and accents are ignored. Numbers: a minimum of 10 on the Goals column. Dates: from 1 July 2026 on the transfer Date column. Checklist: All attackers ticked on the Position column, which ticks ST, LW and RW.",
+    body: [heading("Each column gets the filter that fits it", "Text, numbers, dates or a checklist, picked from what the column holds"), ...parts].join("\n"),
+  });
+}
+
+function tableFiltersBar() {
+  const barX = 32;
+  const barY = 122;
+  const barH = 56;
+  const mid = barY + barH / 2;
+  const chipH = 30;
+  const chipY = mid - chipH / 2;
+  const size = 13;
+  const parts = [];
+  const labels = [];
+  const label = (cx, content) => {
+    labels.push(text(fmt(cx, 1), barY - 18, content, { size: 12, weight: 700, anchor: "middle", fill: C.muted, extra: `letter-spacing="1.2"` }));
+    labels.push(`  <path d="M${fmt(cx, 1)} ${barY - 12}V${barY - 3}" stroke="${C.lightBlue}" stroke-width="2"/>`);
+  };
+
+  // League logo tile (a generic badge: an <img> SVG can't load real logos).
+  let x = barX + 14;
+  const tileY = mid - 15;
+  parts.push(`  <rect x="${x}" y="${tileY}" width="30" height="30" rx="4" fill="${C.white}"/>`);
+  parts.push(`  <path d="M${x + 6} ${tileY + 6}h18v9c0 6-4 9-9 11c-5-2-9-5-9-11z" fill="${C.green}"/>`);
+  label(x + 15, "LEAGUE");
+  x += 30 + 10;
+  parts.push(`  <path d="M${x} ${mid - 13}V${mid + 13}" stroke="${C.lightBlue}" stroke-opacity="0.45"/>`);
+  x += 10;
+
+  // Count.
+  const countText = " of 486 players";
+  parts.push(`  <text x="${x}" y="${mid + 5}" font-size="15" fill="${C.lightBlue}"><tspan font-weight="700" fill="${C.lightest}">38</tspan>${esc(countText)}</text>`);
+  const countW = textWidth(`38${countText}`, 15);
+  label(x + countW / 2, "COUNT");
+  x += countW + 8;
+
+  // Sort chip (outlined), then filter chips (filled).
+  const chip = (content, { sort = false, key = "" } = {}) => {
+    const inner = textWidth(`${key ? `${key} ` : ""}${content}`, size, true) + (sort ? 16 : 0);
+    const w = 11 + inner + 6 + 10 + 9;
+    const fg = sort ? C.lightest : C.darkBlue;
+    const out = [`  <rect x="${fmt(x, 1)}" y="${chipY}" width="${fmt(w, 1)}" height="${chipH}" rx="15" fill="${sort ? "none" : C.lightBlue}" stroke="${C.lightBlue}"/>`];
+    let cx = x + 11;
+    if (sort) {
+      out.push(tableIcon("down", cx, mid - 6, 12, C.lightBlue));
+      cx += 16;
+    }
+    out.push(`  <text x="${fmt(cx, 1)}" y="${mid + 5}" font-size="${size}" font-weight="600" fill="${fg}">${key ? `<tspan font-weight="700">${esc(key)}</tspan> ` : ""}${esc(content)}</text>`);
+    out.push(tableIcon("close", x + w - 19, mid - 5, 10, fg));
+    parts.push(out.join("\n"));
+    const start = x;
+    x += w + 6;
+    return { start, end: start + w };
+  };
+  const sortChip = chip("Assists", { sort: true });
+  label((sortChip.start + sortChip.end) / 2, "SORT");
+  const first = chip("≥ 10", { key: "Goals" });
+  const last = chip("Striker", { key: "Position" });
+  label((first.start + last.end) / 2, "FILTERS");
+  const resetEnd = barX + 736 - 14;
+  parts.push(text(resetEnd, mid + 4, "RESET ALL", { size: 12, weight: 700, anchor: "end", fill: C.lightBlue, extra: `letter-spacing="1" text-decoration="underline"` }));
+  label(resetEnd - (textWidth("RESET ALL", 12, true) + 9) / 2, "RESET");
+  if (x > resetEnd - textWidth("RESET ALL", 12, true) - 9) throw new Error("table-filters-bar: chips overlap Reset all");
+
+  // The top of the table, attached to the bar, fading out.
+  const headY = barY + barH;
+  const cols = [
+    { label: "Player", x: 32, w: 336 },
+    { label: "Goals", x: 368, w: 132, filtered: true },
+    { label: "Assists", x: 500, w: 132, dir: "desc" },
+    { label: "Rating", x: 632, w: 136 },
+  ];
+  const rows = [["Player E", 14, 12, "7.4"], ["Player F", 10, 9, "7.1"]];
+  const table = [
+    `  <rect x="32" y="${headY}" width="736" height="40" fill="${C.darkBlue}"/>`,
+    ...cols.map((col, index) => tableHeaderCell(col.x, headY, col.w, 40, col.label, { size: 15, dir: col.dir, filtered: col.filtered, align: index ? "middle" : "start" })),
+    ...rows.map((row, rowIndex) => {
+      const y = headY + 40 + rowIndex * 44;
+      return [
+        `  <rect x="32" y="${y}" width="736" height="44" fill="${rowIndex % 2 ? C.lightest : C.white}" stroke="${C.grid}"/>`,
+        text(48, y + 28, row[0], { size: 16, weight: 700, fill: C.darkBlue }),
+        ...row.slice(1).map((value, index) => text(cols[index + 1].x + cols[index + 1].w / 2, y + 28, value, { size: 16, weight: 600, anchor: "middle" })),
+      ].join("\n");
+    }),
+    `  <rect x="0" y="${headY + 56}" width="800" height="${88 - 16 + 20}" fill="url(#fade)"/>`,
+  ];
+
+  return svg({
+    width: 800,
+    height: 280 + 20,
+    title: "The bar above a filtered table",
+    desc: "A navy bar on top of a player table. From left to right: the selected league's logo, the count “38 of 486 players”, an outlined chip for the sort (Assists, high to low), two filled chips for the filters (Goals at least 10, Position Striker), each with a cross to remove it, and a Reset all link.",
+    body: [
+      `  <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.white}" stop-opacity="0"/><stop offset="1" stop-color="${C.white}"/></linearGradient></defs>`,
+      heading("What's applied, at a glance", "Click a chip to remove it, or Reset all to start over"),
+      roundRect(barX, barY, 736, barH, { tl: 6, tr: 6 }, `fill="${C.darkBlue}"`),
+      ...labels,
+      ...parts,
+      ...table,
+    ].join("\n"),
+  });
+}
+
+function tableFiltersMobile() {
+  const phoneW = 240;
+  const phoneH = 380;
+  const phoneY = 84;
+  const phones = [110, 450];
+  const screen = (px) => ({ x: px + 10, y: phoneY + 10, w: phoneW - 20, h: phoneH - 20 });
+
+  const miniTable = (s, { tapped = false } = {}) => {
+    const tableY = s.y + 106;
+    const nameW = 84;
+    const colW = 60;
+    const cols = ["Goals", "Assists", "Rating"];
+    const rows = [["Player B", 18, 6, "7.5"], ["Player D", 14, 9, "7.3"], ["Player A", 11, 4, "7.0"], ["Player C", 9, 7, "6.9"], ["Player G", 8, 3, "6.8"], ["Player H", 7, 5, "7.1"], ["Player J", 6, 8, "7.2"]];
+    const out = [
+      text(s.x + 14, s.y + 40, "Top Players", { size: 16, weight: 700, fill: C.darkBlue }),
+      `  <rect x="${s.x}" y="${tableY}" width="${s.w}" height="32" fill="${C.darkBlue}"/>`,
+    ];
+    // Scrolled sideways: columns run off the right edge, the name column stays.
+    cols.forEach((label, index) => out.push(tableHeaderCell(s.x + nameW + index * colW, tableY, colW, 32, label, { size: 13 })));
+    rows.forEach((row, rowIndex) => {
+      const y = tableY + 32 + rowIndex * 32;
+      out.push(`  <rect x="${s.x}" y="${y}" width="${s.w}" height="32" fill="${rowIndex % 2 ? C.lightest : C.white}"/>`);
+      row.slice(1).forEach((value, index) => out.push(text(s.x + nameW + index * colW + colW / 2, y + 21, value, { size: 13, weight: 600, anchor: "middle" })));
+    });
+    // The frozen name column, drawn last so it covers anything scrolled under it.
+    out.push(`  <rect x="${s.x}" y="${tableY}" width="${nameW}" height="32" fill="${C.darkBlue}"/>`);
+    out.push(tableHeaderCell(s.x, tableY, nameW, 32, "Player", { size: 13, align: "start" }));
+    rows.forEach((row, rowIndex) => {
+      const y = tableY + 32 + rowIndex * 32;
+      out.push(`  <rect x="${s.x}" y="${y}" width="${nameW}" height="32" fill="${rowIndex % 2 ? C.lightest : C.white}"/>`);
+      out.push(text(s.x + 12, y + 21, row[0], { size: 13, weight: 700, fill: C.darkBlue }));
+    });
+    out.push(`  <rect x="${s.x + nameW}" y="${tableY}" width="8" height="${32 * (rows.length + 1)}" fill="url(#edge)"/>`);
+    if (tapped) {
+      const cx = s.x + nameW + colW / 2;
+      out.push(`  <rect x="${cx - 27}" y="${tableY + 3}" width="54" height="26" rx="13" fill="${C.lightBlue}" fill-opacity="0.18" stroke="${C.lightBlue}" stroke-width="2"/>`);
+      const button = 36;
+      const barW = 4 * 3 + button * 2;
+      out.push(headerControls(cx - barW / 2, tableY - 8 - (button + 8), button));
+    }
+    return out.join("\n");
+  };
+
+  const parts = phones.map((px, index) => {
+    const s = screen(px);
+    const out = [
+      `  <rect x="${px}" y="${phoneY}" width="${phoneW}" height="${phoneH}" rx="30" fill="${C.text}"/>`,
+      `  <g clip-path="url(#screen${index})">`,
+      `  <rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${C.white}"/>`,
+      miniTable(s, { tapped: index === 0 }),
+    ];
+    if (index === 1) {
+      const sheetY = s.y + 178;
+      const fx = s.x + 16;
+      out.push(`  <rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${C.text}" fill-opacity="0.5"/>`);
+      out.push(roundRect(s.x, sheetY, s.w, s.y + s.h - sheetY, { tl: 16, tr: 16 }, `fill="${C.white}"`));
+      out.push(`  <rect x="${s.x + s.w / 2 - 20}" y="${sheetY + 8}" width="40" height="5" rx="2.5" fill="${C.grid}"/>`);
+      out.push(text(fx, sheetY + 40, "Goals", { size: 18, weight: 700, fill: C.darkBlue }));
+      out.push(tableIcon("close", s.x + s.w - 34, sheetY + 26, 16, C.darkBlue));
+      out.push(inputField(fx, sheetY + 68, 88, "Min goals", "10", { size: 15, boxH: 32 }));
+      out.push(inputField(fx + 100, sheetY + 68, 88, "Max goals", "31", { size: 15, boxH: 32, placeholder: true }));
+      const btnY = sheetY + 126;
+      out.push(`  <rect x="${fx + 0.5}" y="${btnY + 0.5}" width="87" height="35" rx="4" fill="${C.white}" stroke="${C.darkBlue}"/>`);
+      out.push(text(fx + 44, btnY + 23, "Clear filter", { size: 14, weight: 700, anchor: "middle", fill: C.darkBlue }));
+      out.push(`  <rect x="${fx + 100}" y="${btnY}" width="88" height="36" rx="4" fill="${C.darkBlue}"/>`);
+      out.push(text(fx + 144, btnY + 23, "Done", { size: 14, weight: 700, anchor: "middle", fill: C.lightest }));
+    }
+    out.push("  </g>");
+    out.push(`  <rect x="${px + phoneW / 2 - 30}" y="${phoneY + 18}" width="60" height="6" rx="3" fill="${C.grid}"/>`);
+    return out.join("\n");
+  });
+
+  const clips = phones.map((px, index) => {
+    const s = screen(px);
+    return `<clipPath id="screen${index}"><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="22"/></clipPath>`;
+  }).join("");
+
+  return svg({
+    width: 800,
+    height: 520,
+    title: "Sorting and filtering on a phone",
+    desc: "Two phones. On the first, a tap on the Goals header shows its sort and filter buttons, larger than on a computer, while the Player column stays in place as the table scrolls sideways. On the second, the Goals filter has opened from the bottom of the screen, with Min goals 10, a Max goals box, and Clear filter and Done buttons.",
+    body: [
+      `  <defs>${clips}<linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${C.text}" stop-opacity="0.22"/><stop offset="1" stop-color="${C.text}" stop-opacity="0"/></linearGradient></defs>`,
+      heading("On a phone", "Tap a header for its buttons; filters open from the bottom of the screen"),
+      ...parts,
+      text(phones[0] + phoneW / 2, 494, "Tap a header: bigger buttons,", { size: 15, weight: 600, anchor: "middle", fill: C.darkBlue }),
+      text(phones[0] + phoneW / 2, 513, "and names stay in view as you scroll", { size: 15, anchor: "middle", fill: C.muted }),
+      text(phones[1] + phoneW / 2, 494, "The filter slides up from below", { size: 15, weight: 600, anchor: "middle", fill: C.darkBlue }),
+      text(phones[1] + phoneW / 2, 513, "with large boxes and buttons", { size: 15, anchor: "middle", fill: C.muted }),
+    ].join("\n"),
+  });
+}
+
 const diagrams = {
+  "table-filters-header.svg": tableFiltersHeader,
+  "table-filters-sort-cycle.svg": tableFiltersSortCycle,
+  "table-filters-types.svg": tableFiltersTypes,
+  "table-filters-bar.svg": tableFiltersBar,
+  "table-filters-mobile.svg": tableFiltersMobile,
   "expected-points-grid.svg": expectedPointsGrid,
   "elo-expected-score.svg": eloExpectedCurve,
   "elo-k-factor.svg": eloKFactor,

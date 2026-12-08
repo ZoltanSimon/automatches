@@ -7,7 +7,7 @@ import { buildPlayerPitch } from "../lib/player-pitch.js";
 import { getTeamById, isAgeGroupNationalSide } from "./teams-service.js";
 import { leagueUrl as buildLeagueUrl, matchUrl as buildMatchUrl, playerUrl as buildPlayerUrl, teamUrl as buildTeamUrl } from "../lib/site-urls.js";
 import { absoluteUrl as absoluteSiteUrl, wikiPath } from "../../shared/urls.js";
-import { assetUrl } from "../lib/asset-version.js";
+import { assetUrl, importMapJson } from "../lib/asset-version.js";
 import { hasPlayerPicture as playerPictureExists, hasLogo as logoExists } from "../lib/image-files.js";
 
 export const hasPlayerPicture = (id) => playerPictureExists(id);
@@ -82,6 +82,15 @@ export const formatDateOnly = (date) => {
   }).replace(/\//g, '.');
 }
 
+// The same calendar day as formatDateOnly, as YYYY-MM-DD for data-v (table sorting/filtering).
+export const isoDateOnly = (date) => {
+  if (!date) return "";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
+}
+
 function calendarDay(date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Berlin",
@@ -114,6 +123,16 @@ export const daysUntil = (date) => {
 export const transferFee = (type) => {
   if (!type || type === "N/A") return "-";
   return type;
+}
+
+// Fee in € millions for data-v, read the same way as TRANSFER_FEE_SQL in
+// data-access.js ("€ 1.5M" → 1.5, "500K €" → 0.5); "" for Free / Loan / N/A.
+export const transferFeeValue = (type) => {
+  const text = String(type || "");
+  const number = text.match(/[0-9]+(\.[0-9]+)?/);
+  if (!number) return "";
+  const scale = /[0-9] ?[Mm]/.test(text) ? 1 : /[0-9] ?[Kk]/.test(text) ? 0.001 : 0.000001;
+  return String(Math.round(Number(number[0]) * scale * 1000) / 1000);
 }
 
 export const formatPlayerPosition = (position) => formatPlayerPositionLabel(position);
@@ -186,6 +205,13 @@ export const rateTrend = (recent, season, direction) => {
 }
 
 // "+5", "-3", "0".
+// Points from a form run ("WWDLW" or ["W", "D", …]): 3 per win, 1 per draw.
+// Used as the sortable value of form columns.
+export const formPoints = (form) => {
+  const results = Array.isArray(form) ? form : String(form || "").split("");
+  return results.reduce((points, result) => points + (result === "W" ? 3 : result === "D" ? 1 : 0), 0);
+};
+
 export const goalDifference = (scored, conceded) => {
   const diff = Number(scored) - Number(conceded);
   if (!Number.isFinite(diff)) return "";
@@ -477,3 +503,4 @@ export const startsWith = (value, prefix) => typeof value === "string" && typeof
 export const absUrl = (value) => (typeof value === "string" && value ? absoluteSiteUrl(value) : "");
 // "/css/style.css" -> "/css/style.css?v=<content hash>" (cache-busting).
 export const asset = (urlPath) => assetUrl(urlPath);
+export const importMap = () => importMapJson();

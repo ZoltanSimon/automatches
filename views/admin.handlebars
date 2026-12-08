@@ -1,4 +1,4 @@
-<script type="module" src="/controllers/admin.js"></script>
+<script type="module" src="{{{asset "/controllers/admin.js"}}}"></script>
 <script>
   window.allLeagues = {{{json leagues}}};
 </script>
@@ -199,19 +199,21 @@
           <span id="missing-xg-selection-hint">Max 20</span>
         </div>
         <div class="missing-xg-table-wrap">
-          <table class="gf-table missing-xg-table" id="missing-xg-table">
+          {{!-- Sort/filter UI: components/table, created in controllers/admin.js. The
+               action buttons are the one column without sorting or filtering. --}}
+          <table class="gf-table missing-xg-table" id="missing-xg-table" data-dt="matches" data-dt-manual>
             <thead>
               <tr>
-                <th></th>
-                <th>Date</th>
-                <th>League</th>
-                <th>Match</th>
-                <th>Score</th>
-                <th>Home xG</th>
-                <th>Away xG</th>
-                <th>FotMob URL/ID</th>
-                <th></th>
-                <th>Status</th>
+                <th data-key="selected" data-type="boolean" data-label="Selected"><span class="visually-hidden">Selected</span></th>
+                <th data-key="date" data-type="date">Date</th>
+                <th data-key="league" data-type="category">League</th>
+                <th data-key="match" data-type="text">Match</th>
+                <th data-key="score" data-type="text">Score</th>
+                <th data-key="homeXg" data-type="number">Home xG</th>
+                <th data-key="awayXg" data-type="number">Away xG</th>
+                <th data-key="fotmob" data-type="text">FotMob URL/ID</th>
+                <th data-key="actions" data-sortable="false" data-filter="none" data-label="Actions"><span class="visually-hidden">Actions</span></th>
+                <th data-key="status" data-type="category">Status</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -222,8 +224,14 @@
       <div id="elo-rankings-panel" class="admin-box" hidden>
         <h3>Elo rankings <span id="elo-rankings-caption" class="admin-muted"></span></h3>
         <div class="admin-table-wrap">
-          <table class="gf-table" id="elo-rankings-table">
-            <thead><tr><th>#</th><th>Team</th><th>ID</th><th>Elo</th><th>Matches</th></tr></thead>
+          <table class="gf-table" id="elo-rankings-table" data-dt="teams" data-dt-manual>
+            <thead><tr>
+              <th data-key="rank" data-type="number" data-first-dir="asc" data-label="Rank">#</th>
+              <th data-key="team" data-type="text">Team</th>
+              <th data-key="id" data-type="number" data-label="Team ID">ID</th>
+              <th data-key="elo" data-type="number">Elo</th>
+              <th data-key="matches" data-type="number">Matches</th>
+            </tr></thead>
             <tbody></tbody>
           </table>
         </div>

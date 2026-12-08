@@ -1,15 +1,11 @@
-<script type="module" src="/controllers/transfers.js"></script>
+<script type="module" src="{{{asset "/controllers/transfers.js"}}}"></script>
 <div class="small-container">
   <div class="rectangle">
-    {{> rect-header level=1 title="Transfers" link="" hideExpand=true leagues=leagues selectedLeagues=selectedLeagues leaguepar="league"}}
+    {{> rect-header level=1 title="Transfers" link="" hideExpand=true leagues=leagues selectedLeagues=selectedLeagues leaguepar="league" filterHelp=true}}
     <div id="player-transfers">
-      <div class="transfer-results-bar">
-        <span class="transfer-results-count">{{transferTotal}} transfers</span>
-        {{#if hasTransferFilters}}
-        <button type="button" class="transfer-clear-filters" data-action="clear-transfer-filters">Clear filters</button>
-        {{/if}}
+      <div class="table-container">
+        {{> player-transfer latestTransfers=latestTransfers sortable=true counts=transferCounts emptyMessage="No transfers match these filters."}}
       </div>
-      {{> player-transfer latestTransfers=latestTransfers sortable=true sort=transferSort emptyMessage="No transfers match these filters."}}
       {{#if pagination}}
       <nav class="table-pagination" aria-label="Transfers pagination">
         {{#if pagination.prev}}

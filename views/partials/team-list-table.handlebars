@@ -1,47 +1,50 @@
-<table class="gf-table{{#unless big}} team-list-compact{{/unless}}" id="team-list-table">
+{{!-- Sort/filter UI: components/table (docs/tables.md). The big list is sorted and
+     filtered on the server (backend/services/teams-service.js) with the same spec. --}}
+<table class="gf-table{{#unless big}} team-list-compact{{/unless}}" id="team-list-table" data-dt="teams" data-dt-spec="teams"
+  {{#if big}}data-dt-mode="server" data-dt-prefix="t" data-dt-total="{{teamCounts.shown}}" data-dt-all="{{teamCounts.total}}"{{/if}}>
   <thead>
     <tr class="main-table-header">
-      <th rowspan=2 class="list-header" colspan=2>Teams</th>
-      <th rowspan=2 class="form-column list-header" data-stat="form">Form</th>
+      <th rowspan=2 class="list-header" colspan=2 data-key="name" data-label="Team" data-sticky>Teams</th>
+      <th rowspan=2 class="form-column list-header" data-stat="form" data-label="Form points (last 5)" title="Form: points from the last 5 matches">Form</th>
       <th rowspan=2 title="Played" class="list-header" data-stat="played">P</th>
-      <th rowspan=2 title="Club Elo rating from the last 5 seasons" class="list-header{{#if big}} sortable{{/if}}" data-stat="elo">Elo</th>
-      <th rowspan=2 title="Average team rating (players with at least 22 minutes)" class="list-header{{#if big}} sortable{{/if}}" data-stat="avgRating">Rtg</th>
+      <th rowspan=2 title="Club Elo rating from the last 5 seasons" class="list-header" data-stat="elo" data-label="Elo">Elo</th>
+      <th rowspan=2 title="Average team rating (players with at least 22 minutes)" class="list-header" data-stat="avgRating" data-label="Rating">Rtg</th>
       {{#if big}}
-      <th rowspan=2 class="list-header" data-stat="winPercentage">Win %</th>
-      <th rowspan=2 class="list-header" data-stat="possession"><span class="big-played">Pos %</span></th>
+      <th rowspan=2 class="list-header" data-stat="winPercentage" data-label="Win %">Win %</th>
+      <th rowspan=2 class="list-header" data-stat="possession" data-label="Possession %"><span class="big-played">Pos %</span></th>
       {{/if}}
-      <th colspan=2 title="Goals" class="list-header top-row pair-start" data-paired-filter data-stat="goals">Goals</th>
-      <th colspan=2 title="xG" class="list-header top-row pair-start" data-paired-filter data-stat="xG">xG</th>
-      <th colspan=2 title="Corners" class="list-header top-row pair-start" data-paired-filter data-stat="corners">Corners</th>
-      <th colspan=2 title="Shots" class="list-header top-row pair-start" data-paired-filter data-stat="shotsOnGoal">Shots</th>
+      <th colspan=2 title="Goals" class="list-header top-row pair-start" data-stat="goals">Goals</th>
+      <th colspan=2 title="xG" class="list-header top-row pair-start" data-stat="xG">xG</th>
+      <th colspan=2 title="Corners" class="list-header top-row pair-start" data-stat="corners">Corners</th>
+      <th colspan=2 title="Shots" class="list-header top-row pair-start" data-stat="shotsOnGoal">Shots</th>
       {{#if big}}
-      <th colspan=2 title="Fouls" class="list-header top-row pair-start" data-paired-filter data-stat="fouls">Fouls</th>
-      <th colspan=2 title="Yellow Cards" class="list-header top-row pair-start" data-paired-filter data-stat="yellowCards"><span
+      <th colspan=2 title="Fouls" class="list-header top-row pair-start" data-stat="fouls">Fouls</th>
+      <th colspan=2 title="Yellow Cards" class="list-header top-row pair-start" data-stat="yellowCards"><span
           class="big-played">Yellow Cards</span><span class="small=played">Yell</span></th>
-      <th colspan=2 title="Red Cards" class="list-header top-row pair-start" data-paired-filter data-stat="redCards"><span class="big-played">Red
+      <th colspan=2 title="Red Cards" class="list-header top-row pair-start" data-stat="redCards"><span class="big-played">Red
           Cards</span><span class="small=played">Reds</span></th>
-      <th colspan=2 title="Offsides" class="list-header top-row pair-start" data-paired-filter data-stat="offsides">Offsides</th>
+      <th colspan=2 title="Offsides" class="list-header top-row pair-start" data-stat="offsides">Offsides</th>
       {{/if}}
 
     </tr>
     <tr class="main-table-header" style="border-top:0">
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-start pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="goals">For</th>
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="goals">Ag</th>
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-start pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="xG">For</th>
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="xG">Ag</th>
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-start pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="corners">For</th>
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="corners">Ag</th>
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-start pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="shotsOnGoal">For</th>
-      <th{{#if big}} title="Click to sort"{{/if}} class="list-header pair-col sub-header{{#if big}} sortable{{/if}}" data-stat="shotsOnGoal">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="goals" data-key="goals" data-label="Goals for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="goals" data-key="goalsAgainst" data-label="Goals against">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="xG" data-key="xG" data-label="xG for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="xG" data-key="xGA" data-label="xG against">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="corners" data-key="corners" data-label="Corners for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="corners" data-key="cornersAgainst" data-label="Corners against">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="shotsOnGoal" data-key="shotsOnGoal" data-label="Shots on goal for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="shotsOnGoal" data-key="shotsOnGoalAgainst" data-label="Shots on goal against">Ag</th>
       {{#if big}}
-      <th title="Click to sort" class="list-header pair-start pair-col sortable sub-header" data-stat="fouls">For</th>
-      <th title="Click to sort" class="list-header pair-col sortable sub-header" data-stat="fouls">Ag</th>
-      <th title="Click to sort" class="list-header pair-start pair-col sortable sub-header" data-stat="yellowCards">For</th>
-      <th title="Click to sort" class="list-header pair-col sortable sub-header" data-stat="yellowCards">Ag</th>
-      <th title="Click to sort" class="list-header pair-start pair-col sortable sub-header" data-stat="redCards">For</th>
-      <th title="Click to sort" class="list-header pair-col sortable sub-header" data-stat="redCards">Ag</th>
-      <th title="Click to sort" class="list-header pair-start pair-col sortable sub-header" data-stat="offsides">For</th>
-      <th title="Click to sort" class="list-header pair-col sortable sub-header" data-stat="offsides">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="fouls" data-key="fouls" data-label="Fouls for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="fouls" data-key="foulsAgainst" data-label="Fouls against">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="yellowCards" data-key="yellowCards" data-label="Yellow cards for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="yellowCards" data-key="yellowCardsAgainst" data-label="Yellow cards against">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="redCards" data-key="redCards" data-label="Red cards for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="redCards" data-key="redCardsAgainst" data-label="Red cards against">Ag</th>
+      <th class="list-header pair-start pair-col sub-header" data-stat="offsides" data-key="offsides" data-label="Offsides for">For</th>
+      <th class="list-header pair-col sub-header" data-stat="offsides" data-key="offsidesAgainst" data-label="Offsides against">Ag</th>
       {{/if}}
 
     </tr>
@@ -54,7 +57,7 @@
         <a href="{{teamUrl thisTeam.id thisTeam.name}}" tabindex="-1" aria-hidden="true"><img src="/images/logos/{{thisTeam.id}}.png" class="logo-picture" alt="" width="36" height="36" loading="lazy" decoding="async" /></a>
       </td>
       <td class="team-name"><a class="cell-link" href="{{teamUrl thisTeam.id thisTeam.name}}">{{thisTeam.name}}</a></td>
-      <td style="padding: 0px;" data-stat="form">
+      <td class="team-form-cell" data-stat="form" data-v="{{thisTeam.last5.points}}">
         <div style="display: flex; align-items: center; height: 100%;">
             {{#each thisTeam.formArray as |form|}}
             <span class="form-indicator {{form}}">{{form}}</span>
@@ -62,33 +65,33 @@
         </div>
       </td>
       
-      <td style="text-align: center;" data-stat="played">{{thisTeam.played}}</td>
-      <td style="text-align: center;" data-stat="elo">{{#if thisTeam.elo}}{{thisTeam.elo}}{{else}}—{{/if}}</td>
-      <td style="text-align: center;" data-stat="avgRating" class="{{ratingClass thisTeam.total.avgRating}}">{{#if thisTeam.total.avgRating}}{{thisTeam.total.avgRating}}{{else}}—{{/if}}</td>
+      <td class="center-td" data-stat="played">{{thisTeam.played}}</td>
+      <td class="center-td" data-stat="elo">{{#if thisTeam.elo}}{{thisTeam.elo}}{{else}}—{{/if}}</td>
+      <td class="center-td" data-stat="avgRating" class="{{ratingClass thisTeam.total.avgRating}}">{{#if thisTeam.total.avgRating}}{{thisTeam.total.avgRating}}{{else}}—{{/if}}</td>
 
       {{#if ../big}}
-      <td style="text-align: center;" data-stat="winPercentage">{{ thisTeam.total.winPercentage }}</td>
-      <td style="text-align: center;" data-stat="possession">{{ thisTeam.perGame.possession}}</td>
+      <td class="center-td" data-stat="winPercentage">{{ thisTeam.total.winPercentage }}</td>
+      <td class="center-td" data-stat="possession">{{ thisTeam.perGame.possession}}</td>
       {{/if}}
 
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="goals">{{thisTeam.total.goals}}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="goals">{{thisTeam.total.goalsAgainst}}</td>
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="xG">{{ thisTeam.total.xG }}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="xG">{{ thisTeam.total.xGA }}</td>
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="corners">{{thisTeam.total.corners}}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="corners">{{thisTeam.total.cornersAgainst}}</td>
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="shotsOnGoal">{{thisTeam.total.shotsOnGoal}}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="shotsOnGoal">{{thisTeam.total.shotsOnGoalAgainst}}</td>
+      <td class="pair-start pair-col center-td" data-stat="goals">{{thisTeam.total.goals}}</td>
+      <td class="pair-col center-td" data-stat="goals">{{thisTeam.total.goalsAgainst}}</td>
+      <td class="pair-start pair-col center-td" data-stat="xG">{{ thisTeam.total.xG }}</td>
+      <td class="pair-col center-td" data-stat="xG">{{ thisTeam.total.xGA }}</td>
+      <td class="pair-start pair-col center-td" data-stat="corners">{{thisTeam.total.corners}}</td>
+      <td class="pair-col center-td" data-stat="corners">{{thisTeam.total.cornersAgainst}}</td>
+      <td class="pair-start pair-col center-td" data-stat="shotsOnGoal">{{thisTeam.total.shotsOnGoal}}</td>
+      <td class="pair-col center-td" data-stat="shotsOnGoal">{{thisTeam.total.shotsOnGoalAgainst}}</td>
 
       {{#if ../big}}
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="fouls">{{thisTeam.total.fouls}}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="fouls">{{thisTeam.total.foulsAgainst}}</td>
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="yellowCards">{{thisTeam.total.yellowCards}}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="yellowCards">{{thisTeam.total.yellowCardsAgainst}}</td>
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="redCards">{{thisTeam.total.redCards}}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="redCards">{{thisTeam.total.redCardsAgainst}}</td>
-      <td class="pair-start pair-col" style="text-align: center;" data-stat="offsides">{{thisTeam.total.offsides}}</td>
-      <td class="pair-col" style="text-align: center;" data-stat="offsides">{{thisTeam.total.offsidesAgainst}}</td>
+      <td class="pair-start pair-col center-td" data-stat="fouls">{{thisTeam.total.fouls}}</td>
+      <td class="pair-col center-td" data-stat="fouls">{{thisTeam.total.foulsAgainst}}</td>
+      <td class="pair-start pair-col center-td" data-stat="yellowCards">{{thisTeam.total.yellowCards}}</td>
+      <td class="pair-col center-td" data-stat="yellowCards">{{thisTeam.total.yellowCardsAgainst}}</td>
+      <td class="pair-start pair-col center-td" data-stat="redCards">{{thisTeam.total.redCards}}</td>
+      <td class="pair-col center-td" data-stat="redCards">{{thisTeam.total.redCardsAgainst}}</td>
+      <td class="pair-start pair-col center-td" data-stat="offsides">{{thisTeam.total.offsides}}</td>
+      <td class="pair-col center-td" data-stat="offsides">{{thisTeam.total.offsidesAgainst}}</td>
       {{/if}}
     </tr>
     {{/each}}

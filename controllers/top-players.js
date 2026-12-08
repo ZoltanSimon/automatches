@@ -1,4 +1,5 @@
-import { playerGoalList, renderActiveViewChips } from "../components/player-list.js";
+import { playerGoalList } from "../components/player-list.js";
+import { renderLeagueChips } from "../components/league-chips.js";
 import {
   addLeagues,
   setupLeagueListToggleButtons,
@@ -6,7 +7,7 @@ import {
 
 await playerGoalList({ big: true, enableStatFilters: true });
 addLeagues("pleague");
-renderActiveViewChips();
+renderLeagueChips();
 
 document.querySelector(".more-button").addEventListener("click", function () {
   const container = document.getElementById("stats-filter-side");

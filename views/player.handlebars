@@ -1,5 +1,5 @@
-<script src="/controllers/refetch-ui.js"></script>
-<script type="module" src="/controllers/player.js"></script>
+<script src="{{{asset "/controllers/refetch-ui.js"}}}"></script>
+<script type="module" src="{{{asset "/controllers/player.js"}}}"></script>
 <link rel="stylesheet" href="{{{asset "/css/league.css"}}}" />
 <link rel="stylesheet" href="{{{asset "/css/match-pitch.css"}}}" />
 
@@ -56,7 +56,7 @@
     {{#unless error}}
     {{#with (playerPitch player) as |pitch|}}
     <div class="rectangle" id="player-positions">
-        {{> rect-header title="Positions" hideExpand=true wikiInfo="How main and secondary positions are worked out is explained on the" wikiArticle="player-positions"}}
+        {{> rect-header title="Positions" hideExpand=true wikiInfo="How main and secondary positions are worked out is explained on the" wikiArticle="player-positions" filterHelp=true}}
         <div class="player-pitch-wrap">
             <div class="match-pitch player-pitch" role="img" aria-label="{{pitch.ariaLabel}}">
                 {{> horizontal-pitch-board}}
@@ -67,14 +67,14 @@
                 </div>
             </div>
             <div class="player-pitch-info">
-                <table class="gf-table player-pitch-table">
+                <table class="gf-table player-pitch-table" data-dt="positions">
                     <thead>
                         <tr class="main-table-header">
-                            <th>Position</th>
-                            <th class="center-td">Role</th>
+                            <th data-key="position" data-type="text">Position</th>
+                            <th class="center-td" data-key="role" data-type="category">Role</th>
                             {{#if pitch.hasStarts}}
-                            <th class="center-td">Starts</th>
-                            <th class="center-td" title="Share of starts, with recent seasons counting more">Share</th>
+                            <th class="center-td" data-key="starts" data-type="number">Starts</th>
+                            <th class="center-td" data-key="share" data-type="number" data-label="Share of starts" title="Share of starts, with recent seasons counting more">Share</th>
                             {{/if}}
                         </tr>
                     </thead>
@@ -88,7 +88,7 @@
                             <td class="center-td player-pitch-table__role">{{#if isMain}}Main{{else}}Secondary{{/if}}</td>
                             {{#if pitch.hasStarts}}
                             <td class="center-td">{{#if starts}}{{starts}}{{else}}-{{/if}}</td>
-                            <td class="center-td">{{#if sharePct}}{{sharePct}}%{{else}}-{{/if}}</td>
+                            <td class="center-td" data-v="{{sharePct}}">{{#if sharePct}}{{sharePct}}%{{else}}-{{/if}}</td>
                             {{/if}}
                         </tr>
                         {{/each}}
@@ -105,8 +105,8 @@
         {{#if error}}
         <div class="error-message">{{error}}</div>
         {{else}}
-        {{> rect-header title="Stats" leagues=leagues selectedLeagues=selectedPLeagues leaguepar="pleague" wikiInfo="These icons are explained on the" hideExpand=true headerClass="player-stats-header" showLeagueChip=true}}
-        <table class="gf-table player-stats-table">
+        {{> rect-header title="Stats" leagues=leagues selectedLeagues=selectedPLeagues leaguepar="pleague" wikiInfo="These icons are explained on the" filterHelp=true hideExpand=true headerClass="player-stats-header" showLeagueChip=true}}
+        <table class="gf-table player-stats-table dt-look">
             <thead>
                 <tr class="main-table-header">
                     <th>Stat</th>

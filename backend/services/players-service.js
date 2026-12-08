@@ -23,6 +23,8 @@ import { abbreviatePlayerPosition, comparePositionsByDisplayOrder, formatPlayerP
 import { getTeamById, isAgeGroupNationalSide } from "./teams-service.js";
 import { parseLeagueIds } from "./leagues-service.js";
 import { memoizeRegistryStat } from "./registry-stats.js";
+import { defineColumns, queryRows, readState } from "../../shared/table/index.js";
+import { PLAYER_COLUMNS } from "../../shared/table-specs.js";
 import * as fs from "fs";
 
 export function startPlayerFetchJob(playersFetchJob, {
@@ -100,88 +102,21 @@ function getTeamName(id) {
   return getTeamById(id)?.name || "";
 }
 
-const defaultPlayerSortStat = "goals";
-const validStatFilterOperators = new Set(["gte", "lte", "between", "eq", "neq", "in"]);
+// Top Players is sorted and filtered on the server with the same functions and
+// column spec the browser tables use (shared/table, shared/table-specs.js).
+const PLAYER_TABLE_COLUMNS = defineColumns(PLAYER_COLUMNS.map((column) => (
+  column.compareName === "position" ? { ...column, compare: comparePositionsByDisplayOrder } : column
+))).byKey;
+const DEFAULT_PLAYER_SORTS = Object.freeze([{ key: "goals", dir: "desc" }]);
 
-function normalizeTextValue(value) {
-  return typeof value === "string" ? value.trim() : "";
+function playerTableValue(player, key) {
+  // Nation sorts by name; the id is kept as a second value for old links.
+  if (key === "nation") return [player.nationName, player.nation ? String(player.nation) : ""];
+  return player[PLAYER_TABLE_COLUMNS[key]?.field || key];
 }
 
-function normalizeSortDirection(direction) {
-  return String(direction || "desc").toLowerCase() === "asc" ? "asc" : "desc";
-}
-
-function normalizeSortStat(stat) {
-  return normalizeTextValue(stat) || defaultPlayerSortStat;
-}
-
-function normalizePlayerStatFilter(inputFilter = {}) {
-  const stat = normalizeTextValue(inputFilter.stat);
-  const operator = normalizeTextValue(inputFilter.operator);
-  const min = normalizeTextValue(inputFilter.min);
-  const max = normalizeTextValue(inputFilter.max);
-
-  if (!stat || !validStatFilterOperators.has(operator)) {
-    return null;
-  }
-
-  return {
-    stat,
-    operator,
-    min,
-    max,
-    value: normalizeTextValue(inputFilter.value) || (operator === "lte" ? (max || min) : min),
-  };
-}
-
-function parseCompactTopPlayersStatFilters(serializedFilters) {
-  if (!serializedFilters) {
-    return [];
-  }
-
-  return serializedFilters
-    .split("|")
-    .map((segment) => {
-      const [stat = "", operator = "", min = "", max = ""] = segment.split("~");
-      return normalizePlayerStatFilter({ stat, operator, min, max });
-    })
-    .filter(Boolean);
-}
-
-function parseTopPlayersStatFilter(query = {}) {
-  return normalizePlayerStatFilter({
-    stat: query.pfilterStat,
-    operator: query.pfilterOperator,
-    min: query.pfilterMin,
-    max: query.pfilterMax,
-  });
-}
-
-function parseTopPlayersStatFilters(query = {}) {
-  const serializedFilters = normalizeTextValue(query.pfilters);
-
-  if (serializedFilters) {
-    const compactFilters = parseCompactTopPlayersStatFilters(serializedFilters);
-    if (compactFilters.length) {
-      return compactFilters;
-    }
-
-    try {
-      const parsed = JSON.parse(serializedFilters);
-      const normalized = (Array.isArray(parsed) ? parsed : [parsed])
-        .map((filter) => normalizePlayerStatFilter(filter))
-        .filter(Boolean);
-
-      if (normalized.length) {
-        return normalized;
-      }
-    } catch (error) {
-      // fall back to legacy single filter fields
-    }
-  }
-
-  const legacyFilter = parseTopPlayersStatFilter(query);
-  return legacyFilter ? [legacyFilter] : [];
+export function readPlayerTableState(query = {}) {
+  return readState(query, { prefix: "p", columns: PLAYER_TABLE_COLUMNS, defaultSort: [...DEFAULT_PLAYER_SORTS] });
 }
 
 function createPlayerWithResolvedTeamNames(inputPlayer) {
@@ -239,7 +174,6 @@ function getPlayerSortValue(player, statName) {
   return parsePlayerStatValue(player[normalizedStat]);
 }
 
-const textPositionStats = new Set(["position", "secondaryPosition"]);
 const starterRoleCache = new WeakMap();
 
 function starterRolesForMatch(match) {
@@ -535,128 +469,71 @@ function getMergedPlayers(registry, leagueFilter, appearedForTeamID) {
   });
 }
 
-function parsePositionFilterValues(filter) {
-  return String(filter?.value || filter?.min || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-function matchesPlayerStatFilter(player, filter) {
-  if (!filter?.stat || !filter.operator) {
-    return true;
-  }
-
-  if (textPositionStats.has(filter.stat)) {
-    const playerValue = String(player[filter.stat] || "").trim().toLowerCase();
-    const selected = parsePositionFilterValues(filter);
-    if (!selected.length) {
-      return true;
-    }
-
-    const isMatch = selected.includes(playerValue);
-    if (filter.operator === "neq") {
-      return !isMatch;
-    }
-
-    return isMatch;
-  }
-
-  if (filter.stat === "nation") {
-    const selected = String(filter.value || filter.min || "").trim();
-    if (!selected) {
-      return true;
-    }
-
-    const isMatch = String(player.nation) === selected;
-    return filter.operator === "neq" ? !isMatch : isMatch;
-  }
-
-  const value = getPlayerSortValue(player, filter.stat);
-  if (!Number.isFinite(value)) {
-    return false;
-  }
-
-  const min = Number.parseFloat(filter.min);
-  const max = Number.parseFloat(filter.max);
-  const target = Number.parseFloat(filter.value ?? filter.min ?? filter.max);
-
-  switch (filter.operator) {
-    case "gte":
-      return Number.isFinite(min) && value >= min;
-    case "lte":
-      return Number.isFinite(max) ? value <= max : Number.isFinite(min) && value <= min;
-    case "between": {
-      if (!Number.isFinite(min) || !Number.isFinite(max)) {
-        return false;
-      }
-
-      const lower = Math.min(min, max);
-      const upper = Math.max(min, max);
-      return value >= lower && value <= upper;
-    }
-    case "eq":
-      return Number.isFinite(target) && Math.abs(value - target) < 0.0001;
-    case "neq":
-      return Number.isFinite(target) && Math.abs(value - target) >= 0.0001;
-    default:
-      return true;
-  }
-}
-
-function sortPlayersByStat(players, sortStat = "goals", sortDirection = "desc") {
-  const direction = normalizeSortDirection(sortDirection) === "asc" ? 1 : -1;
-  const tieBreakers = sortStat === "goals"
-    ? ["rating", "apps", "name"]
-    : ["goals", "rating", "apps", "name"];
-
+// The site's default player ranking: goals, then rating, apps and name. Every
+// other order is applied on top of it with a stable sort, so ties keep this order.
+function rankPlayers(players) {
   return [...players].sort((playerA, playerB) => {
-    let primaryDiff = 0;
-
-    if (textPositionStats.has(String(sortStat || ""))) {
-      const positionA = String(playerA[sortStat] || "").trim();
-      const positionB = String(playerB[sortStat] || "").trim();
-      const positionDiff = !positionA && !positionB
-        ? 0
-        : !positionA
-          ? 1
-          : !positionB
-            ? -1
-            : comparePositionsByDisplayOrder(positionA, positionB);
-      primaryDiff = !positionA || !positionB ? positionDiff : positionDiff * direction;
-    } else if (String(sortStat || "") === "nation") {
-      const nameA = String(playerA.nationName || "").trim();
-      const nameB = String(playerB.nationName || "").trim();
-      const nameDiff = !nameA && !nameB
-        ? 0
-        : !nameA
-          ? 1
-          : !nameB
-            ? -1
-            : nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
-      primaryDiff = !nameA || !nameB ? nameDiff : nameDiff * direction;
-    } else {
-      const sortValueA = getPlayerSortValue(playerA, sortStat);
-      const sortValueB = getPlayerSortValue(playerB, sortStat);
-      primaryDiff = comparePlayerStatValues(sortValueA, sortValueB) * direction;
-    }
-
-    if (primaryDiff !== 0) {
-      return primaryDiff;
-    }
-
-    for (const tieBreaker of tieBreakers) {
-      const tieValueA = getPlayerSortValue(playerA, tieBreaker);
-      const tieValueB = getPlayerSortValue(playerB, tieBreaker);
-      const tieDiff = comparePlayerStatValues(tieValueA, tieValueB);
-
-      if (tieDiff !== 0) {
-        return tieDiff * -1;
+    for (const stat of ["goals", "rating", "apps", "name"]) {
+      const diff = comparePlayerStatValues(getPlayerSortValue(playerA, stat), getPlayerSortValue(playerB, stat));
+      if (diff !== 0) {
+        return -diff;
       }
     }
 
     return String(playerA.name || "").localeCompare(String(playerB.name || ""), undefined, { sensitivity: "base" });
   });
+}
+
+function isDefaultPlayerView(tableState) {
+  return !tableState
+    || (Object.keys(tableState.filters || {}).length === 0
+      && tableState.sorts.length === 1
+      && tableState.sorts[0].key === DEFAULT_PLAYER_SORTS[0].key
+      && tableState.sorts[0].dir === DEFAULT_PLAYER_SORTS[0].dir);
+}
+
+// Players in ranking order after the team/position/table filters, not yet cut
+// to a page size.
+function queryPlayers(registry, { teamFilter = "", leagueFilter = [], positionFilter = [], tableState = null, appearedForTeamID = null } = {}) {
+  const normalizedAppearedForTeamID = Number(appearedForTeamID);
+  const hasAppearedForTeamFilter = appearedForTeamID != null && appearedForTeamID !== "" && Number.isFinite(normalizedAppearedForTeamID);
+  const leagueIDs = leagueFilter || [];
+  const mergedTeamID = hasAppearedForTeamFilter ? normalizedAppearedForTeamID : null;
+  const hasRequestFilters = (teamFilter && !hasAppearedForTeamFilter) || positionFilter.length;
+
+  let ranked;
+  if (!hasRequestFilters) {
+    const rankedKey = `${mergedPlayersKey(leagueIDs, mergedTeamID)}:ranked`;
+    ranked = memoizeRegistryStat(registry, rankedKey, () => rankPlayers(getMergedPlayers(registry, leagueIDs, mergedTeamID)));
+  } else {
+    let players = getMergedPlayers(registry, leagueIDs, mergedTeamID);
+
+    if (teamFilter && !hasAppearedForTeamFilter) {
+      const normalizedTeamFilter = Number(teamFilter);
+      players = players.filter((player) => {
+        const clubID = Number(player.club);
+        const nationID = Number(player.nation);
+
+        if (Number.isFinite(normalizedTeamFilter)) {
+          return clubID === normalizedTeamFilter || nationID === normalizedTeamFilter;
+        }
+
+        return String(player.club) === String(teamFilter) || String(player.nation) === String(teamFilter);
+      });
+    }
+
+    if (positionFilter.length) {
+      const selectedPositions = parseLowercaseStringList(positionFilter);
+      // Any regular position counts, not just the first two.
+      players = players.filter((player) => (player.positions || []).some((position) => selectedPositions.includes(position)));
+    }
+
+    ranked = rankPlayers(players);
+  }
+
+  return isDefaultPlayerView(tableState)
+    ? ranked
+    : queryRows(ranked, tableState, { getValue: playerTableValue, columns: PLAYER_TABLE_COLUMNS });
 }
 
 export function getPlayerList(
@@ -667,91 +544,29 @@ export function getPlayerList(
   positionFilter = [],
   options = {},
 ) {
-  const {
-    sortStat = defaultPlayerSortStat,
-    sortDirection = "desc",
-    statFilter = null,
-    statFilters = [],
-    appearedForTeamID = null,
-  } = options;
-  const normalizedAppearedForTeamID = Number(appearedForTeamID);
-  const hasAppearedForTeamFilter = appearedForTeamID != null && appearedForTeamID !== "" && Number.isFinite(normalizedAppearedForTeamID);
-  const leagueIDs = leagueFilter || [];
-  const mergedTeamID = hasAppearedForTeamFilter ? normalizedAppearedForTeamID : null;
-  const selectedSortStat = normalizeSortStat(sortStat);
-  const selectedSortDirection = normalizeSortDirection(sortDirection);
-  const selectedStatFilters = Array.isArray(statFilters) && statFilters.length
-    ? statFilters
-    : statFilter?.stat
-      ? [statFilter]
-      : [];
-  const hasRequestFilters = (teamFilter && !hasAppearedForTeamFilter) || positionFilter.length || selectedStatFilters.length;
-
-  if (!hasRequestFilters) {
-    const sortedKey = `${mergedPlayersKey(leagueIDs, mergedTeamID)}:sorted:${selectedSortStat}:${selectedSortDirection}`;
-    return memoizeRegistryStat(registry, sortedKey, () => sortPlayersByStat(
-      getMergedPlayers(registry, leagueIDs, mergedTeamID),
-      selectedSortStat,
-      selectedSortDirection,
-    )).slice(0, nr).map(copyPlayer);
-  }
-
-  let players = getMergedPlayers(registry, leagueIDs, mergedTeamID);
-
-  if (teamFilter && !hasAppearedForTeamFilter) {
-    const normalizedTeamFilter = Number(teamFilter);
-    players = players.filter((player) => {
-      const clubID = Number(player.club);
-      const nationID = Number(player.nation);
-
-      if (Number.isFinite(normalizedTeamFilter)) {
-        return clubID === normalizedTeamFilter || nationID === normalizedTeamFilter;
-      }
-
-      return String(player.club) === String(teamFilter) || String(player.nation) === String(teamFilter);
-    });
-  }
-
-  if (positionFilter.length) {
-    const selectedPositions = parseLowercaseStringList(positionFilter);
-    // Any regular position counts, not just the first two.
-    players = players.filter((player) => (player.positions || []).some((position) => selectedPositions.includes(position)));
-  }
-
-  const filteredPlayers = selectedStatFilters.length
-    ? players.filter((player) => selectedStatFilters.every((filter) => matchesPlayerStatFilter(player, filter)))
-    : players;
-
-  return sortPlayersByStat(filteredPlayers, selectedSortStat, selectedSortDirection).slice(0, nr).map(copyPlayer);
+  const { tableState = null, appearedForTeamID = null } = options;
+  return queryPlayers(registry, { teamFilter, leagueFilter, positionFilter, tableState, appearedForTeamID })
+    .slice(0, nr)
+    .map(copyPlayer);
 }
+
+// The players table renders at most this many rows (five pages of 100).
+const TOP_PLAYERS_LIMIT = 499;
 
 export function getTopPlayersPageData(registry, query = {}) {
   const selectedLeague = parseLeagueIds(query.pleague);
-  const selectedSortStat = normalizeSortStat(query.psort);
-  const selectedSortDirection = normalizeSortDirection(query.pdir);
-  const selectedStatFilters = parseTopPlayersStatFilters(query);
-  const teamQuery = query.team;
-
-  const players = getPlayerList(
-    registry,
-    500,
-    teamQuery,
-    selectedLeague,
-    [],
-    {
-      sortStat: selectedSortStat,
-      sortDirection: selectedSortDirection,
-      statFilters: selectedStatFilters,
-    },
-  );
+  const tableState = readPlayerTableState(query);
+  const options = { teamFilter: query.team, leagueFilter: selectedLeague };
+  const matched = queryPlayers(registry, { ...options, tableState });
+  const total = isDefaultPlayerView(tableState) ? matched.length : queryPlayers(registry, options).length;
 
   return {
-    players,
+    players: matched.slice(0, TOP_PLAYERS_LIMIT).map(copyPlayer),
     selectedLeague,
-    selectedSortStat,
-    selectedSortDirection,
-    selectedStatFilter: selectedStatFilters[0] || null,
-    selectedStatFilters,
+    tableState,
+    shownCount: Math.min(matched.length, TOP_PLAYERS_LIMIT),
+    matchedCount: matched.length,
+    totalCount: total,
   };
 }
 
