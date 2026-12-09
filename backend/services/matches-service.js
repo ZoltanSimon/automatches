@@ -1,5 +1,6 @@
 import { buildMatchRegistry, getLoadedRegistry, hydrateFixtures, upsertRegistryMatchIfLoaded } from "./registry-service.js";
-import { saveMatchesToServer, buildTeamList, getMatchFromServer } from "./json-reader.js";
+import { saveMatchesToServer, getMatchFromServer } from "./json-reader.js";
+import { buildTeamList } from "../lib/team-list.js";
 import { getAllCompetitionTeam, getTeamById, getTeamHomeStadium, nameTeamCompetitions } from "./teams-service.js";
 import { memoizeRegistryStat } from "./registry-stats.js";
 import { applyEloForFinishedMatches } from "./elo-service.js";

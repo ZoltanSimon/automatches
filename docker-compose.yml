@@ -35,7 +35,8 @@ services:
     environment:
       - NODE_OPTIONS=--max-old-space-size=6144
     ports:
-      - "3000:3000"
+      # Only this machine can reach the app directly; everyone else goes through Caddy.
+      - "127.0.0.1:3000:3000"
     volumes:
       - C:/GenerationFootball/automatches:/app
       - C:/GenerationFootball/data:/app/data

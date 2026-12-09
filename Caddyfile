@@ -37,7 +37,11 @@
     # Let Cloudflare and browsers keep images for a day instead of asking the app.
     header /images/* >Cache-Control "public, max-age=86400"
 
-    reverse_proxy app:3000
+    # Marks the request as proxied so the app never treats it as local, even
+    # when the visitor sends "Host: localhost" (backend/lib/backend-helper.js).
+    reverse_proxy app:3000 {
+        header_up X-GF-Proxied 1
+    }
 }
 
 generationfootball.net, www.generationfootball.net {
@@ -59,6 +63,8 @@ http://generationfootball.net, http://www.generationfootball.net {
 
 generationfootball.local {
     encode gzip zstd
-    reverse_proxy app:3000
+    reverse_proxy app:3000 {
+        header_up X-GF-Proxied 1
+    }
     tls internal
 }

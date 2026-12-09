@@ -14,13 +14,12 @@ import {
   updatePlayerProfilesInDb,
 } from "../data-access.js";
 import { Player } from "./../../classes/player.js";
-import { allDBLeagues, allDBPlayers, getCatalogVersion, getPlayerPositionProfile, upsertCatalogPlayer } from "../lib/catalog.js";
+import { allDBLeagues, allDBPlayers, getCatalogVersion, getPlayerPositionProfile, getTeamById, isAgeGroupNationalSide, upsertCatalogPlayer } from "../lib/catalog.js";
 import { roleNameFromCode } from "../../classes/player-positions.js";
 import { processDirtyPlayerPositions } from "./player-position-service.js";
 import { getPlayersFromApi, getSquad as getSquadFromApi, getTransfersByPlayer, getTransfersByTeam, hasApiErrors } from "../api/webapi-handler.js";
 import { LineupParser } from "../../classes/lineupparser.js";
 import { abbreviatePlayerPosition, comparePositionsByDisplayOrder, formatPlayerPosition, isValidPlayerId, parseLowercaseStringList, wait } from "../lib/backend-helper.js";
-import { getTeamById, isAgeGroupNationalSide } from "./teams-service.js";
 import { parseLeagueIds } from "./leagues-service.js";
 import { memoizeRegistryStat } from "./registry-stats.js";
 import { defineColumns, queryRows, readState } from "../../shared/table/index.js";

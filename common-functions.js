@@ -1,4 +1,3 @@
-import { matchList } from "./components/match-list.js";
 import { defaultLeagues } from "./shared/defaults.js";
 
 export const selectedLeagues = [];
@@ -430,14 +429,6 @@ export function setupLeagueListToggleButtons() {
       e.currentTarget.closest('.rect-expand-league-list')?.classList.toggle('active');
     });
   });
-}
-
-export async function showMatchesOnDate(date, showID) {
-  let downloads = 0;
-  let allLeaguematches = await fetch(`/api/get-matches-on-day?matchDate=${date}`);
-  let matches = await allLeaguematches.json();
-
-  if (matches.length > 0) matchList(matches, showID);
 }
 
 function updateOrAddMatch(matchArray, matchData) {

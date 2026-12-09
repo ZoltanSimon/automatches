@@ -1,10 +1,9 @@
 import { abbreviatePlayerPosition as abbreviatePlayerPositionLabel, formatPlayerPosition as formatPlayerPositionLabel } from "../lib/backend-helper.js";
 import { buildPositionFilterOptions } from "../../classes/player-positions.js";
-import { allDBLeagues, allDBPlayers } from "../lib/catalog.js";
+import { allDBLeagues, allDBPlayers, getTeamById, isAgeGroupNationalSide } from "../lib/catalog.js";
 import { formatTeamXg } from "../lib/match-xg.js";
 import { buildMatchPitch } from "../lib/match-pitch.js";
 import { buildPlayerPitch } from "../lib/player-pitch.js";
-import { getTeamById, isAgeGroupNationalSide } from "./teams-service.js";
 import { leagueUrl as buildLeagueUrl, matchUrl as buildMatchUrl, playerUrl as buildPlayerUrl, teamUrl as buildTeamUrl } from "../lib/site-urls.js";
 import { absoluteUrl as absoluteSiteUrl, wikiPath } from "../../shared/urls.js";
 import { assetUrl, importMapJson } from "../lib/asset-version.js";

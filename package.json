@@ -8,6 +8,7 @@
     "test": "node --test",
     "start": "node --env-file-if-exists=.env backend/index.js",
     "migrate:matches": "node scripts/migrate-match-files.js",
+    "migrate:league-files": "node --env-file-if-exists=.env scripts/migrate-league-files.js",
     "backfill:match-details": "node scripts/backfill-match-details.js",
     "backfill:elo": "node scripts/backfill-elo.js",
     "backfill:fotmob": "node scripts/backfill-fotmob.js",

@@ -1,11 +1,11 @@
-import { allDBLeagues } from "../lib/catalog.js";
+import { allDBLeagues, getTeamById } from "../lib/catalog.js";
 import { extractTeams } from "./teams-service.js";
 import { getLeagueStandingsFromDb, loadLeagueSeasonRows, loadLeagues } from "../data-access.js";
 import { mergeWorldCupGroupStandings, parseStringList, wait } from "../lib/backend-helper.js";
 import { lastMatchesFromLeague } from "./matches-service.js";
-import { getTeamById } from "./teams-service.js";
-import { access, readFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import path from "path";
+import { findLeagueSeasonFile } from "../lib/league-files.js";
 import { CURRENT_SEASON, defaultLeagues } from "../../shared/defaults.js";
 import { slugify } from "../../shared/urls.js";
 import { catalogTeam, leagueUrl, matchUrl, teamUrl } from "../lib/site-urls.js";
@@ -64,20 +64,6 @@ export async function updateLeagueSeasonData(leagueID, season, {
   return writeLeagueToServerFn(leagueID, dataToWrite.response, season);
 }
 
-/** League file name for a season, matching writeLeagueToServer: current season has no suffix. */
-export function leagueSeasonFileName(leagueID, season) {
-  return Number(season) === CURRENT_SEASON ? `${leagueID}.json` : `${leagueID}_${season}.json`;
-}
-
-async function fileExists(filePath) {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * LeagueSeason rows (optionally limited to leagueIDs) whose fixtures file doesn't exist yet in
  * leaguesDir, i.e. seasons that were registered but never imported.
@@ -89,8 +75,10 @@ export async function findMissingLeagueSeasons(leaguesDir, leagueIDs = []) {
     .sort((a, b) => a.leagueID - b.leagueID || b.season - a.season);
 
   const missing = [];
+  // One league can have many seasons; parse its old-format file (if any) only once.
+  const legacySeasonCache = new Map();
   for (const { leagueID, season } of rows) {
-    if (!(await fileExists(path.join(leaguesDir, leagueSeasonFileName(leagueID, season))))) {
+    if (!(await findLeagueSeasonFile(leaguesDir, leagueID, season, { legacySeasonCache }))) {
       missing.push({ leagueID, season });
     }
   }

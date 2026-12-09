@@ -1,7 +1,6 @@
-import { buildTeamList } from "./json-reader.js";
-import { allDBLeagues, allDBTeams } from "../lib/catalog.js";
+import { buildTeamList } from "../lib/team-list.js";
+import { allDBLeagues, getTeamById, isAgeGroupNationalSide } from "../lib/catalog.js";
 import { allTeamMatches, getTeamEloMonthSummary, summarizeTeamElo } from "./matches-service.js";
-import { Team } from "../../classes/team.js";
 import { memoizeRegistryStat } from "./registry-stats.js";
 import { isFriendlyCompetition, isNeutralVenue } from "../lib/elo.js";
 import { defineColumns, queryRows, readState } from "../../shared/table/index.js";
@@ -17,15 +16,6 @@ function teamTableValue(team, key) {
 
 export function readTeamTableState(query = {}) {
   return readState(query, { prefix: "t", columns: TEAM_TABLE_COLUMNS, resolveLegacyKey: resolveLegacyTeamKey });
-}
-
-export function findOrCreateTeam(teams, teamData) {
-  let team = teams.find((t) => t.id === teamData.id);
-  if (!team) {
-    team = new Team(teamData);
-    teams.push(team);
-  }
-  return team;
 }
 
 function toStatsMatch(matchOrFixture) {
@@ -246,15 +236,9 @@ export function getTopTeamsPageData(registry, selectedLeague = [], query = {}, e
   };
 }
 
-const ageGroupNationalSidePattern = /(?:^|\s)U\d{2}(?:\s|$)/i;
-
-export function isAgeGroupNationalSide(name) {
-  return ageGroupNationalSidePattern.test(String(name || "").trim());
-}
-
-export function getTeamById(teamID) {
-  return allDBTeams.find((team) => Number(team.ID) === Number(teamID)) || null;
-}
+// Kept here for existing callers; they live in the catalog so the data layer can
+// use them without importing this service.
+export { getTeamById, isAgeGroupNationalSide };
 
 const HOME_STADIUM_SAMPLE_SIZE = 10;
 

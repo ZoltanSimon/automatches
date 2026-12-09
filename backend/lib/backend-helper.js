@@ -1,4 +1,4 @@
-import { buildTeamList } from "../services/json-reader.js";
+import { buildTeamList } from "./team-list.js";
 import { memoizeRegistryStat } from "../services/registry-stats.js";
 export {
   abbreviatePlayerPosition,
@@ -24,7 +24,17 @@ export function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Caddy sets this header on every request it forwards and overwrites any copy the
+// visitor sent (see Caddyfile). A request that came through Caddy is never local,
+// whatever Host header it carries: the "localhost" hostname check below trusts the
+// Host header, which a visitor can set to anything.
+export const PROXIED_REQUEST_HEADER = "x-gf-proxied";
+
 export function isLocalRequest(request) {
+  if (request.headers?.[PROXIED_REQUEST_HEADER]) {
+    return false;
+  }
+
   const ip = String(request.ip || request.socket?.remoteAddress || "").toLowerCase();
   const hostname = String(request.hostname || "").toLowerCase();
 

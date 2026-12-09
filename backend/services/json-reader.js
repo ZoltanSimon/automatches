@@ -1,10 +1,10 @@
 import { readFile } from "fs/promises";
 import path from "path";
 import { networkPath } from "../config.js";
-import { CURRENT_SEASON } from "../../shared/defaults.js";
-import { findOrCreateTeam, getTeamById, isAgeGroupNationalSide } from "./teams-service.js";
+import { getTeamById, isAgeGroupNationalSide } from "../lib/catalog.js";
 import { ensureMatchesTable, getMatchDetailsByIds, upsertMatchDetails, upsertMatchSummaries } from "../data-access.js";
 import { unwrapMatchPayload } from "../lib/match-details-mapper.js";
+import { leagueFileMatches, leagueSeasonFileName, readLeagueSeasonFile } from "../lib/league-files.js";
 import { getResultFromApi, getResultsFromApiByIds } from "../api/webapi-handler.js";
 import fs from 'fs/promises';   // For async/await operations
 
@@ -149,22 +149,8 @@ export async function getMatchFromServer(fixtureID) {
   return null;
 }
 
-export async function getLeagueFromServer(leagueID) {
-  let file = path.join(leaguesDir, `${leagueID}.json`);
-  try {
-    let response = JSON.parse(await readFile(file));
-    return response;
-  } catch (e) {
-    console.error(e);
-    return null;
-  }
-}
-
 export async function writeLeagueToServer(leagueID, dataToWrite, season) {
-  let filename = `${leagueID}.json`;
-  if (season != CURRENT_SEASON) {
-    filename = `${leagueID}_${season}.json`;
-  }
+  const filename = leagueSeasonFileName(leagueID, season);
   let file = path.join(leaguesDir, filename);
   let responseToSend = "";
 
@@ -296,6 +282,22 @@ function shouldTakeClub(existingAsOf, incomingAsOf) {
   return incomingTime >= existingTime;
 }
 
+// Fixtures of the competition's newest season that has a file. Catalog leagues list
+// their seasons newest first; a season registered but not imported yet is skipped.
+async function readLatestLeagueSeasonMatches(competition) {
+  const seasons = Array.isArray(competition.seasons) && competition.seasons.length > 0
+    ? competition.seasons
+    : [competition.season];
+  const legacySeasonCache = new Map();
+  for (const season of seasons) {
+    const payload = await readLeagueSeasonFile(leaguesDir, competition.id, season, { legacySeasonCache });
+    if (payload) {
+      return leagueFileMatches(payload);
+    }
+  }
+  throw new Error(`No fixtures file for seasons ${seasons.join(", ")}`);
+}
+
 export async function getAllPlayers(compList, nationList) {
   const playerMap = new Map();
 
@@ -333,10 +335,7 @@ export async function getAllPlayers(compList, nationList) {
 
   for (const comp of compList) {
     try {
-      const league = JSON.parse(
-        await readFile(`${leaguesDir}/${comp.id}.json`)
-      );
-      const leagueMatches = Array.isArray(league?.response) ? league.response : Array.isArray(league) ? league : [];
+      const leagueMatches = await readLatestLeagueSeasonMatches(comp);
 
       const finishedMatches = leagueMatches.filter((match) => match.fixture.status.short === "FT");
       const detailedMatches = await getMatchDetailsByIds(
@@ -368,8 +367,7 @@ export async function getAllPlayers(compList, nationList) {
 
   for (const nation of nationList) {
     try {
-      const nt = JSON.parse(await readFile(`${leaguesDir}/${nation.id}.json`));
-      const nationMatches = Array.isArray(nt?.response) ? nt.response : Array.isArray(nt) ? nt : [];
+      const nationMatches = await readLatestLeagueSeasonMatches(nation);
 
       const finishedNationMatches = nationMatches.filter((match) => match.fixture.status.short === "FT");
       const detailedNationMatches = await getMatchDetailsByIds(
@@ -483,52 +481,6 @@ export async function readPlayersFromFiles() {
     }
 
     console.error("[readPlayersFromFiles] Failed to read players directory:", error);
-    return [];
-  }
-}
-
-export function buildTeamList(data, { excludeFriendlies = false } = {}) {
-  let teams = [];
-  try {
-    data.forEach((rawMatch) => {
-      if (rawMatch != null) {
-        if (!rawMatch.teams?.home || !rawMatch.teams?.away) {
-          return;
-        }
-
-        const team1Data = rawMatch.teams.home;
-        const team2Data = rawMatch.teams.away;
-
-        const team1 = findOrCreateTeam(teams, team1Data);
-        const team2 = findOrCreateTeam(teams, team2Data);
-
-        const hasStatistics =
-          Array.isArray(rawMatch.statistics) && rawMatch.statistics.length >= 2;
-
-        const normalizedMatch = hasStatistics
-          ? rawMatch
-          : {
-              ...rawMatch,
-              score: {
-                fulltime: {
-                  home: rawMatch?.score?.fulltime?.home ?? rawMatch?.goals?.home ?? 0,
-                  away: rawMatch?.score?.fulltime?.away ?? rawMatch?.goals?.away ?? 0,
-                },
-              },
-              statistics: [{ statistics: [] }, { statistics: [] }],
-            };
-
-        if (normalizedMatch.statistics[0]) {
-          team1.extractStats(normalizedMatch, 0, 1);
-          team2.extractStats(normalizedMatch, 1, 0);
-        }
-      }
-    });
-
-    teams.forEach((team) => team.calculateStats({ excludeFriendlies }));
-    return teams;
-  } catch (error) {
-    console.error("Failed to fetch and build team list:", error);
     return [];
   }
 }

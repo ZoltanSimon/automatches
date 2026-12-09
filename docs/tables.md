@@ -121,7 +121,7 @@ table.reload();  // the page rebuilt the <tbody>
 table.update();  // a page-owned filter changed
 ```
 
-`controllers/admin.js` (missing-xG and Elo tables) and
+`controllers/admin-missing-xg.js` (missing-xG table), `controllers/admin.js` (Elo table) and
 `controllers/ucl-last-round.js` (live standings) are working examples.
 
 ## Server-side tables

@@ -1,7 +1,7 @@
 import { getRegistry } from "./registry-service.js";
 import { calculateXPts, mostLikelyScore } from "./poisson-model.js";
 import { getMatchById } from "./matches-service.js";
-import { getTeamById } from "./teams-service.js";
+import { getTeamById } from "../lib/catalog.js";
 import {
   getHeadToHeadFixturesFromDb,
   getLastMatchDatesBeforeFromDb,
