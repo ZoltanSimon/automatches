@@ -1,7 +1,7 @@
 // Player position tables, rebuilt from starting lineups.
 import pool from "../config.js";
 import { parseJsonColumn } from "../lib/match-details-mapper.js";
-import { chunkRows } from "./shared.js";
+import { FINISHED_MATCH_STATUSES, chunkRows } from "./shared.js";
 
 let playerPositionTablesPromise = null;
 

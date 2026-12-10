@@ -1,7 +1,7 @@
 // Elo tables: per-match Elo rows, team ratings and rankings.
 import pool from "../config.js";
 import { ensureMatchesNeutralColumn } from "./matches.js";
-import { chunkRows, dbQuery } from "./shared.js";
+import { FINISHED_MATCH_STATUSES, chunkRows, dbQuery } from "./shared.js";
 
 let eloTablesPromise = null;
 

@@ -6,7 +6,7 @@ import { allDBTeams, getCatalogLeague, getTeamById } from "../lib/catalog.js";
 import { normalizeSeasonValue } from "../lib/league-season.js";
 import { MATCH_DETAILS_COLUMNS, detailsRowToMatchObject, matchObjectToDetailsRow, serializeFixtureDate } from "../lib/match-details-mapper.js";
 import { markPlayerPositionMatchesDirty } from "./player-positions.js";
-import { chunkIds, normalizeMatchIds } from "./shared.js";
+import { FINISHED_MATCH_STATUSES, chunkIds, normalizeMatchIds } from "./shared.js";
 
 const MATCH_DETAILS_ID_CHUNK_SIZE = 500;
 
