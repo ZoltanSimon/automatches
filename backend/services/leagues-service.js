@@ -40,7 +40,7 @@ const ROUND_ORDER = [
 
 const WORLD_CUP_LEAGUE_ID = 1;
 const DEFAULT_PLAYER_LIST_LIMIT = 10;
-const UPDATE_LEAGUES_DELAY_MS = 2000;
+const UPDATE_LEAGUES_DELAY_MS = 7000;
 
 let worldCupBracketTemplatePromise = null;
 

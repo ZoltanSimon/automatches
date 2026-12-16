@@ -48,7 +48,22 @@ export function hasApiErrors(data) {
   return Boolean(normalizeApiErrors(data?.errors));
 }
 
+// Free plan: 10 requests/minute, 100/day. Space every API-Football call at least this far
+// apart (shared across all callers/jobs) so we stay under the per-minute limit.
+export const API_FOOTBALL_MIN_INTERVAL_MS = 7000;
+let nextApiSlotAt = 0;
+
+async function waitForApiSlot() {
+  const now = Date.now();
+  const slot = Math.max(now, nextApiSlotAt);
+  nextApiSlotAt = slot + API_FOOTBALL_MIN_INTERVAL_MS;
+  if (slot > now) {
+    await new Promise((resolve) => setTimeout(resolve, slot - now));
+  }
+}
+
 async function fetchFootballApi(url) {
+  await waitForApiSlot();
   const response = await fetch(url, {
     method: "GET",
     headers: getApiHeaders(),

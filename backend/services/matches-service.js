@@ -14,7 +14,7 @@ import { calculateXPts } from "./poisson-model.js";
 import { getMatchesTopRatedPlayers } from "./players-service.js";
 
 const FINISHED_MATCH_STATUSES = new Set(["FT", "AET", "PEN"]);
-const UPDATE_MATCHES_DELAY_MS = 3000;
+const UPDATE_MATCHES_DELAY_MS = 7000;
 
 export function parseMatchIds(rawIds) {
   const source = rawIds === undefined || rawIds === null
